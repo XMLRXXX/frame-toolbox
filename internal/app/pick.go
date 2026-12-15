@@ -3,6 +3,7 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -153,6 +154,51 @@ func (a *App) pickVideo(multi bool) {
 	a.openVideo(paths[0])
 }
 
+// utf16zBuiltin 把字符串转成以 0 结尾的 UTF-16 指针（允许中间有 NUL，文件过滤器要用）
+func utf16zBuiltin(s string) *uint16 {
+	out := make([]uint16, 0, len(s)+2)
+	for _, r := range s {
+		if r < 0x10000 {
+			out = append(out, uint16(r))
+		} else {
+			r -= 0x10000
+			out = append(out, uint16(0xD800+(r>>10)), uint16(0xDC00+(r&0x3FF)))
+		}
+	}
+	out = append(out, 0)
+	return &out[0]
+}
+
+// pickAnyFiles 通用选择文件框。filter 是 OPENFILENAME 格式的过滤器串（内含 \0 分隔），multi 支持多选。
+func (a *App) pickAnyFiles(title, filter string, multi bool) []string {
+	if a.picking {
+		return nil
+	}
+	a.picking = true
+	defer func() { a.picking = false }()
+
+	buf := make([]uint16, 64*1024)
+	flags := uint32(ofnExplorer | ofnFileMust | ofnPathMust | ofnNoChange)
+	if multi {
+		flags |= ofnAllowMulti
+	}
+	ofn := openFileName{
+		Owner:      a.hwnd,
+		Filter:     utf16zBuiltin(filter),
+		File:       &buf[0],
+		MaxFile:    uint32(len(buf)),
+		InitialDir: utf16p(""),
+		Title:      utf16p(title),
+		Flags:      flags,
+	}
+	ofn.StructSize = uint32(unsafe.Sizeof(ofn))
+	r, _, _ := pGetOpenFileNameW.Call(uintptr(unsafe.Pointer(&ofn)))
+	if r == 0 {
+		return nil
+	}
+	return parseMulti(&buf[0])
+}
+
 // parseMulti 解析 OPENFILENAME 的多选结果：目录\0文件1\0文件2\0\0
 func parseMulti(p *uint16) []string {
 	// 按 \0 拆分
@@ -229,20 +275,53 @@ func (a *App) pickFolder(title string, initDir string) string {
 func (a *App) onDrop(hdrop uintptr) {
 	n, _, _ := pDragQueryFileW.Call(hdrop, 0xFFFFFFFF, 0, 0)
 	count := int(n)
-	var paths []string
+	var all []string
 	for i := 0; i < count; i++ {
 		buf := make([]uint16, 1024)
 		pDragQueryFileW.Call(hdrop, uintptr(i), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
 		p := syscall.UTF16ToString(buf)
-		if p == "" {
-			continue
+		if p != "" {
+			all = append(all, p)
 		}
-		if !isVideo(p) {
-			continue
-		}
-		paths = append(paths, p)
 	}
 	pDragFinish.Call(hdrop)
+	if len(all) == 0 {
+		return
+	}
+	// 工具页：按当前工具能接受的文件类型填入文件区
+	if a.view == "tool" && a.ts != nil {
+		st := a.ts
+		sp := specOf(st.id)
+		if sp == nil {
+			return
+		}
+		if st.running {
+			a.showToast("任务进行中，先取消再换文件")
+			return
+		}
+		var good []string
+		for _, p := range all {
+			if acceptMatch(sp.accept, p) {
+				good = append(good, p)
+			}
+		}
+		if len(good) == 0 {
+			a.showToast("文件类型不符：需要" + acceptInfo(sp.accept).title[2:])
+			return
+		}
+		if len(good) != len(all) {
+			a.showToast(fmt.Sprintf("已忽略 %d 个不支持的文件夹或文件", len(all)-len(good)))
+		}
+		a.setToolFiles(good, len(st.files) > 0)
+		return
+	}
+	// 抽帧页 / 首页：只认视频
+	var paths []string
+	for _, p := range all {
+		if isVideo(p) {
+			paths = append(paths, p)
+		}
+	}
 	if len(paths) == 0 {
 		a.showToast("拖进来的文件里没有视频")
 		return

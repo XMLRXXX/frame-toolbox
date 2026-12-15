@@ -190,6 +190,15 @@ type App struct {
 	sheetCh chan string
 	sheetRes chan *sheetResult
 	repaint  chan struct{}
+
+	// 工具箱
+	view        string // "" 抽帧页 / "home" 首页 / "tool" 工具页
+	cat         string // 首页分类筛选：all / video / audio / image / doc
+	homeScroll  int32
+	homeMax     int32
+	ts          *toolState
+	toolCh      chan toolMsg
+	sliderTrack rect
 }
 
 type frameReq struct {
@@ -215,6 +224,7 @@ func Run(version string, args []string) {
 	runtime.LockOSThread()
 
 	appVersion = version
+	releaseStage = calcStage(version)
 	if strings.Contains(version, "-") {
 		winClass = "FrameToolboxNativeWnd_" + version
 	}
@@ -242,6 +252,8 @@ func Run(version string, args []string) {
 		sheetCh:  make(chan string, 1),
 		sheetRes: make(chan *sheetResult, 1),
 		repaint:  make(chan struct{}, 1),
+		toolCh:   make(chan toolMsg, 128),
+		cat:      "all",
 	}
 	theApp = a
 
@@ -280,6 +292,12 @@ func Run(version string, args []string) {
 			dst := filepath.Join(args[2], "cli_test.zip")
 			werr := os.WriteFile(dst, buf.Bytes(), 0o644)
 			logf("cli zip frames=%d bytes=%d took=%v wErr=%v path=%s", n, buf.Len(), time.Since(st).Round(time.Millisecond), werr, dst)
+			return
+		}
+		if args[0] == "--job" && len(args) >= 2 {
+			ffmpeg.HideWin = ffmpeg.HideWindow
+			a.toolCh = make(chan toolMsg, 4096)
+			runCliJob(a, args[1], args[2:])
 			return
 		}
 		if args[0] == "--frame" {
@@ -344,6 +362,7 @@ func Run(version string, args []string) {
 	var files []string
 	shot := ""
 	live := ""
+	viewArg := ""
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--shot":
@@ -356,12 +375,30 @@ func Run(version string, args []string) {
 				live = args[i+1]
 				i++
 			}
+		case "--view":
+			if i+1 < len(args) {
+				viewArg = args[i+1]
+				i++
+			}
 		default:
 			files = append(files, args[i])
 		}
 	}
+	if viewArg == "home" {
+		a.view = "home"
+	} else if viewArg != "" && viewArg != "grab" {
+		a.view = "tool"
+		a.ts = newToolState(viewArg)
+		if len(files) > 0 {
+			a.ts.files = files
+			a.ts.meta = fileMeta(files[0])
+		}
+	}
 	a.shotPath = shot
 	a.livePath = live
+	if len(files) == 0 {
+		a.view = "home"
+	}
 
 	logf("creating window")
 	title := utf16p(appTitle)
@@ -384,7 +421,7 @@ func Run(version string, args []string) {
 
 	if a.shotPath != "" && a.livePath == "" {
 		// 同步渲染一次并存图，用于自动验证界面，不进消息循环
-		if len(files) > 0 && files[0] != "" {
+		if len(files) > 0 && files[0] != "" && a.view == "" && a.ts == nil {
 			a.loadSync(files[0])
 		}
 		a.W, a.H = a.s(designW), a.s(designH)
@@ -611,7 +648,7 @@ func wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 			var pt point
 			pGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
 			pScreenToClient.Call(hwnd, uintptr(unsafe.Pointer(&pt)))
-			if h := a.hitAt(a.lx(pt.X), a.ly(pt.Y)); h != nil && h.ID != "input" {
+			if h := a.hitAt(a.lx(pt.X), a.ly(pt.Y)); h != nil && h.ID != "input" && !strings.HasPrefix(h.ID, "t:txt:") {
 				hand, _, _ := pLoadCursorW.Call(0, 32649) // IDC_HAND
 				pSetCursor.Call(hand)
 				return 1
@@ -724,6 +761,15 @@ func (a *App) drainAsync() {
 		}
 		break
 	}
+	for {
+		select {
+		case m := <-a.toolCh:
+			a.applyToolMsg(m)
+			continue
+		default:
+		}
+		break
+	}
 	if atomic.LoadInt32(&a.batchDone) == 1 {
 		atomic.StoreInt32(&a.batchDone, 0)
 		a.busy = ""
@@ -764,7 +810,7 @@ func (a *App) onTick() {
 		a.openVideo(p)
 	}
 	a.tickN++
-	if a.ready && a.wantT != a.curAt {
+	if a.view == "" && a.ready && a.wantT != a.curAt {
 		a.curSeq++
 		req := frameReq{seq: a.curSeq, t: a.wantT, path: a.path, maxW: 1280, format: "jpg"}
 		a.pending = false

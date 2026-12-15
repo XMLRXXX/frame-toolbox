@@ -102,6 +102,8 @@ type Info struct {
 	AChannels string
 	ABitrate  int
 	Size      int64 // 文件字节数
+	HasVideo  bool
+	HasAudio  bool
 }
 
 var (
@@ -122,7 +124,13 @@ var (
 	rePts    = regexp.MustCompile(`pts_time:\s*(-?\d+(?:\.\d+)?)`)
 )
 
-func Probe(path string) Info {
+// Probe 读视频信息（要求有画面，抽帧页用）。
+func Probe(path string) Info { return probe(path, true) }
+
+// ProbeMedia 读媒体信息（纯音频文件也返回 OK，工具箱用）。
+func ProbeMedia(path string) Info { return probe(path, false) }
+
+func probe(path string, requireVideo bool) Info {
 	exe, err := Ensure()
 	if err != nil {
 		return Info{Err: err.Error()}
@@ -147,6 +155,7 @@ func Probe(path string) Info {
 	}
 	if m := reVideo.FindStringSubmatch(out); m != nil {
 		info.Codec = strings.ToLower(m[1])
+		info.HasVideo = true
 	}
 	if m := reSize.FindStringSubmatch(out); m != nil {
 		info.Width, _ = strconv.Atoi(m[1])
@@ -162,8 +171,25 @@ func Probe(path string) Info {
 			info.Width, info.Height = info.Height, info.Width
 		}
 	}
-	if info.Duration <= 0 || info.Width <= 0 {
-		info.Err = "这个文件 ffmpeg 也读不出画面，可能是纯音频或文件损坏"
+	if m := reACodec.FindStringSubmatch(out); m != nil {
+		info.ACodec = strings.ToLower(m[1])
+		info.HasAudio = true
+		if m2 := reASamp.FindStringSubmatch(out); m2 != nil {
+			info.ASample, _ = strconv.Atoi(m2[1])
+		}
+		if m2 := reAChan.FindStringSubmatch(out); m2 != nil {
+			info.AChannels = m2[1]
+		}
+		if m2 := reAbr.FindStringSubmatch(out); m2 != nil {
+			info.ABitrate, _ = strconv.Atoi(m2[1])
+		}
+	}
+	if info.Duration <= 0 || (requireVideo && info.Width <= 0) || (!requireVideo && !info.HasVideo && !info.HasAudio) {
+		if requireVideo {
+			info.Err = "这个文件 ffmpeg 也读不出画面，可能是纯音频或文件损坏"
+		} else {
+			info.Err = "ffmpeg 读不出这个文件，可能已损坏或格式不支持"
+		}
 		return info
 	}
 	if info.FPS <= 0 {
@@ -186,18 +212,6 @@ func Probe(path string) Info {
 	}
 	if m := reVbr.FindStringSubmatch(out); m != nil {
 		info.VBitrate, _ = strconv.Atoi(m[1])
-	}
-	if m := reACodec.FindStringSubmatch(out); m != nil {
-		info.ACodec = strings.ToLower(m[1])
-		if m2 := reASamp.FindStringSubmatch(out); m2 != nil {
-			info.ASample, _ = strconv.Atoi(m2[1])
-		}
-		if m2 := reAChan.FindStringSubmatch(out); m2 != nil {
-			info.AChannels = m2[1]
-		}
-		if m2 := reAbr.FindStringSubmatch(out); m2 != nil {
-			info.ABitrate, _ = strconv.Atoi(m2[1])
-		}
 	}
 	if m := reStart.FindStringSubmatch(out); m != nil {
 		s, _ := strconv.ParseFloat(m[1], 64)

@@ -53,6 +53,9 @@ func (a *App) openVideo(path string) {
 	a.name = filepath.Base(path)
 	a.info = info
 	a.ready = true
+	a.view = ""
+	a.focus = ""
+	a.drag = ""
 	a.curAt = 0
 	a.rangeIn = 0
 	a.rangeOut = 0

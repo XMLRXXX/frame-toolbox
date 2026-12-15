@@ -12,6 +12,19 @@ import (
 func (a *App) onMouseMove(x, y int32) {
 	a.mouseX, a.mouseY = x, y
 
+	// 工具箱：拖滑块 / 首页滚动条 / 文件列表滚动条
+	if a.drag == "tslider" {
+		a.toolSliderTo(x)
+		return
+	}
+	if a.drag == "homebar" {
+		a.homeScrollTo(y)
+		return
+	}
+	if a.drag == "tlistbar" {
+		a.toolListBarTo(y)
+		return
+	}
 	// 拖动时间轴
 	if a.drag == "timeline" {
 		a.scrubTo(x)
@@ -51,6 +64,30 @@ func (a *App) onMouseDown(x, y int32) {
 	logf("click %s at %d,%d", h.ID, x, y)
 	a.press = h.ID
 	pInvalidateRect.Call(a.hwnd, 0, 0)
+	if strings.HasPrefix(h.ID, "t:txt:") {
+		a.focus = "t:" + h.ID[6:]
+		pSetFocus.Call(a.hwnd)
+		pInvalidateRect.Call(a.hwnd, 0, 0)
+		return
+	}
+	if h.ID == "t:slider" {
+		a.drag = "tslider"
+		pSetCapture.Call(a.hwnd)
+		a.toolSliderTo(x)
+		return
+	}
+	if h.ID == "homebar" {
+		a.drag = "homebar"
+		pSetCapture.Call(a.hwnd)
+		a.homeScrollTo(y)
+		return
+	}
+	if h.ID == "t:listbar" {
+		a.drag = "tlistbar"
+		pSetCapture.Call(a.hwnd)
+		a.toolListBarTo(y)
+		return
+	}
 	if h.ID == "range:in" || h.ID == "range:out" {
 		a.drag = h.ID
 		pSetCapture.Call(a.hwnd)
@@ -96,6 +133,11 @@ func (a *App) onMouseDown(x, y int32) {
 
 func (a *App) onMouseUp(x, y int32) {
 	a.press = ""
+	if a.drag == "tslider" || a.drag == "homebar" || a.drag == "tlistbar" {
+		a.drag = ""
+		pReleaseCapture.Call(a.hwnd)
+		return
+	}
 	if a.drag == "range:in" || a.drag == "range:out" {
 		a.drag = ""
 		pReleaseCapture.Call(a.hwnd)
@@ -205,6 +247,21 @@ func iabs32(v int32) int32 {
 }
 
 func (a *App) onWheel(x, y, delta int32) {
+	if a.view == "home" {
+		a.homeScroll += delta * 64
+		if a.homeScroll < 0 {
+			a.homeScroll = 0
+		}
+		if a.homeScroll > a.homeMax {
+			a.homeScroll = a.homeMax
+		}
+		pInvalidateRect.Call(a.hwnd, 0, 0)
+		return
+	}
+	if a.view == "tool" {
+		a.toolListScroll(y, delta)
+		return
+	}
 	L := a.layout()
 	// 结果网格里滚缩略图
 	if L.resultGrid.in(x, y+a.scroll) {
@@ -276,6 +333,26 @@ func (a *App) timelineRect(L *layout) rect {
 /* ---------------- 键盘 ---------------- */
 
 func (a *App) onKey(vk int32) {
+	if k := a.toolFocusKey(); k != "" {
+		switch vk {
+		case vkBack:
+			if st := a.ts; st != nil {
+				r := []rune(st.texts[k])
+				if len(r) > 0 {
+					st.texts[k] = string(r[:len(r)-1])
+					st.done = false
+					st.errMsg = ""
+				}
+				pInvalidateRect.Call(a.hwnd, 0, 0)
+			}
+			return
+		case vkEsc:
+			a.focus = ""
+			pInvalidateRect.Call(a.hwnd, 0, 0)
+			return
+		}
+		return
+	}
 	if a.focus == "input" {
 		switch vk {
 		case vkBack:
@@ -291,6 +368,15 @@ func (a *App) onKey(vk int32) {
 			pInvalidateRect.Call(a.hwnd, 0, 0)
 			return
 		}
+		return
+	}
+	if vk == vkEsc {
+		if a.view == "tool" || a.view == "" {
+			a.goHome()
+		}
+		return
+	}
+	if a.view != "" {
 		return
 	}
 	if !a.ready {
@@ -333,6 +419,10 @@ func (a *App) onKey(vk int32) {
 }
 
 func (a *App) onChar(r rune) {
+	if k := a.toolFocusKey(); k != "" {
+		a.toolChar(k, r)
+		return
+	}
 	if a.focus != "input" {
 		return
 	}
@@ -351,6 +441,16 @@ func (a *App) onChar(r rune) {
 
 func (a *App) click(id string) {
 	switch {
+	case id == "gohome":
+		a.goHome()
+	case strings.HasPrefix(id, "cat:"):
+		a.cat = id[4:]
+		a.homeScroll = 0
+		pInvalidateRect.Call(a.hwnd, 0, 0)
+	case strings.HasPrefix(id, "tool:"):
+		a.openTool(id[5:])
+	case strings.HasPrefix(id, "t:"):
+		a.toolClick(id)
 	case id == "pick":
 		a.pickVideo(false)
 	case id == "repick":

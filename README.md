@@ -4,7 +4,7 @@ TinyTools 出品的 Windows 单文件本地媒体工具箱：抽帧、裁剪、�
 
 从 [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) v1.11.1 拆出的独立仓库；FrameGrab 保持原样，本仓库单独发版（版本号从 0.1.0 起）。
 
-> 状态：**0.1.0 开发中**，完整方案见 [docs/PLAN.md](docs/PLAN.md)。
+> 状态：**0.4.0** 已发布（14 个工具全开），完整方案见 [docs/PLAN.md](docs/PLAN.md)。
 
 [![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6)](https://github.com/XMLRXXX/frame-toolbox/releases/latest)
 [![license](https://img.shields.io/github/license/XMLRXXX/frame-toolbox?label=license)](LICENSE)
@@ -24,7 +24,10 @@ TinyTools 出品的 Windows 单文件本地媒体工具箱：抽帧、裁剪、�
 # 1. 拉内置 ffmpeg 放进 internal/ffmpeg/bin/（87MB，不进仓库）
 tools/fetch-ffmpeg.sh
 
-# 2. 生成版本资源并编译（不要加 -s -w）
+# 2. 拉内置 PDF 渲染组件 poppler（约 21MB，不进仓库）
+tools/fetch-poppler.sh
+
+# 3. 生成版本资源并编译（不要加 -s -w）
 goversioninfo -64 -o cmd/frametoolbox/rsrc_windows_amd64.syso -icon build/icon.ico -manifest build/app.manifest build/versioninfo.json
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -X main.version=$(cat VERSION)" -o FrameToolbox.exe ./cmd/frametoolbox
 ```
@@ -35,6 +38,7 @@ Windows 本机可直接跑 `build.bat`。
 
 - 日志：`%LOCALAPPDATA%\TinyTools\FrameToolbox\run.log`
 - 内置 ffmpeg 首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\ffmpeg-7.1.exe`
+- 内置 poppler（PDF 转图片）首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\poppler-26.09\`
 
 ## 命令行
 

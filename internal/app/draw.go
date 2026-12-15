@@ -70,6 +70,16 @@ func (a *App) draw(g *gfx) {
 
 	g.oy = 0
 	a.drawAppbar(g, L)
+	if a.view == "home" {
+		a.drawHome(g, L)
+		a.drawToast(g, L)
+		return
+	}
+	if a.view == "tool" {
+		a.drawToolPage(g, L)
+		a.drawToast(g, L)
+		return
+	}
 	a.drawFeatures(g, L)
 
 	// ---- 左侧（可滚动）----
@@ -101,8 +111,28 @@ func (a *App) drawAppbar(g *gfx, L *layout) {
 	g.rectLine(padX+7, y+8, 12, 12, colInk, 1)
 	g.fill(padX+11, y+11, 4, 4, colInk)
 
-	g.text("视频抽帧", padX+36, y, 90, 30, 16, 700, colText, 0)
-	g.text("FRAMEGRAB", padX+36+74, y+2, 110, 26, 11, 700, colMuted, 0)
+	title, sub := "视频抽帧", "FRAMEGRAB"
+	if a.view != "" {
+		title, sub = "本地工具箱", "FRAMETOOLBOX"
+	}
+	g.text(title, padX+36, y, 130, 30, 16, 700, colText, 0)
+	sx := padX + 36 + g.textW(title, 16, 700) + 10
+	g.text(sub, sx, y+2, 130, 26, 11, 700, colMuted, 0)
+	if a.view == "" {
+		// 抽帧页也能回工具箱
+		bx := sx + g.textW(sub, 11, 700) + 14
+		br := rect{bx, y + 3, bx + 88, y + 31}
+		a.addHit("gohome", br, 1)
+		bg, bd := uint32(colSurface2), uint32(colLine)
+		tc := uint32(0x00a28c7d)
+		if a.hover == "gohome" {
+			bd = colAccent
+			tc = colAccent
+		}
+		bg, bd = a.tone("gohome", bg, bd)
+		g.roundRect(br.Left, br.Top, br.w(), br.h(), 14, bg, bd, 1)
+		g.text("← 工具箱", br.Left, br.Top, br.w(), br.h(), 11, 600, tc, 1)
+	}
 
 	// 右侧两个 pill
 	label := "本地处理"
