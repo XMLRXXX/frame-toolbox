@@ -4,7 +4,7 @@ TinyTools 出品的 Windows 单文件本地媒体工具箱：抽帧、裁剪、�
 
 从 [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) v1.11.1 拆出的独立仓库；FrameGrab 保持原样，本仓库单独发版（版本号从 0.1.0 起）。
 
-> 状态：**0.4.0** 已发布（14 个工具全开），完整方案见 [docs/PLAN.md](docs/PLAN.md)。
+> 状态：**0.5.0** 已发布（14 个工具全开），完整方案见 [docs/PLAN.md](docs/PLAN.md)。
 
 [![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6)](https://github.com/XMLRXXX/frame-toolbox/releases/latest)
 [![license](https://img.shields.io/github/license/XMLRXXX/frame-toolbox?label=license)](LICENSE)
@@ -43,3 +43,7 @@ Windows 本机可直接跑 `build.bat`。
 ## 命令行
 
 沿用 FrameGrab 的三个子命令，`FrameToolbox.exe --probe / --frame / --zip`（详见原仓库 README）。
+
+## 第三方组件与许可
+
+内置的 FFmpeg、Poppler（PDF 转图片）、pdfcpu 等组件的许可说明见 [THIRDPARTY.md](THIRDPARTY.md)。

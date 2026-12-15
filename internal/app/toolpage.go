@@ -24,7 +24,7 @@ type toolRects struct {
 
 func (a *App) toolRects(L *layout) toolRects {
 	var t toolRects
-	t.back = rect{padX, 56, padX + 96, 56 + 30}
+	t.back = rect{padX, 56, padX + 104, 56 + 30}
 	rightW := int32(440)
 	if L.lw < 1240 {
 		rightW = 410
@@ -124,21 +124,27 @@ func (a *App) drawToolPage(g *gfx, L *layout) {
 }
 
 func (a *App) toolBtn(g *gfx, id, label string, r rect, kind string) {
-	a.addHit(id, r, 1)
+	if kind != "off" {
+		a.addHit(id, r, 1)
+	}
 	var bg, bord, tc uint32
 	switch kind {
 	case "primary":
 		bg, bord, tc = colAccent, colAccent, colInk
 	case "danger":
 		bg, bord, tc = colBtnBg, colDanger, colDanger
+	case "off":
+		bg, bord, tc = colBtnBg, colLine, 0x00897a6c
 	default:
 		bg, bord, tc = colBtnBg, colLine, 0x00e3d3c7
 	}
-	if a.hover == id && kind != "primary" {
+	if a.hover == id && kind != "primary" && kind != "off" {
 		bord = colAccent
 		tc = colAccent
 	}
-	bg, bord = a.tone(id, bg, bord)
+	if kind != "off" {
+		bg, bord = a.tone(id, bg, bord)
+	}
 	dy := int32(0)
 	if a.press == id {
 		dy = 1
@@ -458,7 +464,11 @@ func (a *App) drawToolFoot(g *gfx, st *toolState, sp *toolSpec, foot rect, tr to
 	case st.done:
 		btns = []bdef{{"t:open", "打开所在位置", "ghost"}, {"t:again", "再做一个", "ghost"}}
 	default:
-		btns = []bdef{{"t:start", "开始处理", "primary"}}
+		kind := "primary"
+		if len(st.files) == 0 {
+			kind = "off"
+		}
+		btns = []bdef{{"t:start", "开始处理", kind}}
 	}
 	for _, b := range btns {
 		bw := g.textW(b.label, 13, 700) + 44

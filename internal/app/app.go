@@ -396,7 +396,7 @@ func Run(version string, args []string) {
 	}
 	a.shotPath = shot
 	a.livePath = live
-	if len(files) == 0 {
+	if len(files) == 0 && viewArg == "" {
 		a.view = "home"
 	}
 

@@ -236,10 +236,10 @@ func WebPArgs(in, out string, quality int) []string {
 		"-quality", itoa(quality), "-compression_level", "4", out}
 }
 
-// HeicArgs HEIC/HEIF → JPG/PNG（靠 ffmpeg mov 解复用器 + 平台解码器）。
+// HeicArgs HEIC/HEIF → JPG/PNG（ffmpeg mov 解复用器 + 内置 HEVC 解码器）。
 func HeicArgs(in, out, format string) []string {
 	if format == "png" {
-		return []string{"-i", in, "-frames:v", "1", out}
+		return []string{"-i", in, "-frames:v", "1", "-update", "1", out}
 	}
-	return []string{"-i", in, "-frames:v", "1", "-q:v", "2", out}
+	return []string{"-i", in, "-frames:v", "1", "-update", "1", "-q:v", "2", out}
 }

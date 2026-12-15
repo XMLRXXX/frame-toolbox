@@ -668,7 +668,14 @@ func (a *App) runToolJob(ctx context.Context, gen int, id string, files []string
 			origSum += statSize(in)
 			newSum += statSize(out)
 		}
-		done(nil, "", dir0, fmt.Sprintf("已压缩 %d 张 · %s → %s", total, humanSize(origSum), humanSize(newSum)))
+		verb, note := "已压缩", ""
+		if target != "keep" {
+			verb = "已转换"
+		}
+		if newSum >= origSum {
+			note = "（体积未变小）"
+		}
+		done(nil, "", dir0, fmt.Sprintf("%s %d 张 · %s → %s%s", verb, total, humanSize(origSum), humanSize(newSum), note))
 
 	case "heic":
 		total := len(files)
