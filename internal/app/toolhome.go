@@ -43,6 +43,9 @@ func (a *App) drawHome(g *gfx, L *layout) {
 	totalH := int32(0)
 	for _, c := range cats {
 		defs := toolsInCat(c)
+		if len(defs) == 0 {
+			continue
+		}
 		rows := (int32(len(defs)) + cols - 1) / cols
 		totalH += 36 + rows*(ch+gap) + 8
 	}
@@ -67,6 +70,9 @@ func (a *App) drawHome(g *gfx, L *layout) {
 	y := top + 6
 	for _, c := range cats {
 		defs := toolsInCat(c)
+		if len(defs) == 0 {
+			continue
+		}
 		// 分组标题：// 视频 ───────── 05
 		label := catLabel(c)
 		hx := int32(padX + 4)
