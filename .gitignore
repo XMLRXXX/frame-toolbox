@@ -1,0 +1,11 @@
+.DS_Store
+*.exe
+/test
+*-test
+
+# 内置 ffmpeg（87MB）不进仓库，编译前跑 tools/fetch-ffmpeg.* 拉下来
+bin/ffmpeg.exe
+
+# 编译产物
+out/
+*.zip
