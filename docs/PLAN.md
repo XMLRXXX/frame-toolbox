@@ -4,7 +4,7 @@
 
 从 FrameGrab v1.11.1 拆出来的独立仓库：同一个外壳（Go + Win32 + GDI 全自绘、单文件 exe、内置 ffmpeg 7.1 静态版），
 但入口从「一个抽帧界面」改成「工具箱首页 + 每工具一个工作页」。
-FrameGrab 仓库保持 1.11.1 不再动；本仓库单独发版，版本号从 0.1.0 起。
+FrameGrab 仓库独立维护（抽帧功能保持 1.11.1 原样，1.11.2 仅更换图标）；本仓库单独发版，版本号从 0.1.0 起。
 
 - 仓库：`XMLRXXX/frame-toolbox`
 - exe：`FrameToolbox.exe`（窗口标题 / 窗口类 / 单实例锁 / 数据目录全部换成 FrameToolbox 自己的）
