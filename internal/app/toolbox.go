@@ -12,21 +12,21 @@ import (
 /* ---------------- 工具清单 ---------------- */
 
 type toolDef struct {
-	id, cat       string
-	badge, title  string
-	desc, hint    string
+	id, cat      string
+	badge, title string
+	desc, hint   string
 }
 
 var toolDefs = []toolDef{
 	// 视频 5
 	{"grab", "video", "帧", "视频抽帧", "逐帧预览，截取任意一帧保存为 PNG / JPG", "键盘 ← → 逐帧 · C 截取"},
-	{"trim", "video", "裁", "视频裁剪", "截取视频片段，支持无损复制或精确重编码", "起止时间 · 输出 MP4"},
-	{"compress", "video", "压", "视频压缩", "减小视频体积，可选画质档位和分辨率", "CRF 20 / 24 / 28 · 1080p / 720p"},
-	{"vconvert", "video", "转", "视频格式转换", "MP4 / MKV / MOV / TS / WebM 互相转换", "H.264 · VP9"},
+	{"trim", "video", "裁", "视频裁剪", "截取视频片段，支持无损复制或精确重编码", "画面预览 · 起止双滑块"},
+	{"compress", "video", "压", "视频压缩", "减小视频体积，可选画质档位和分辨率", "画面预览 · CRF 20 / 24 / 28"},
+	{"vconvert", "video", "转", "视频格式转换", "MP4 / MKV / MOV / TS / WebM 互相转换", "画面预览 · H.264 / VP9"},
 	{"vmerge", "video", "合", "视频合并", "多段视频按顺序拼接成一个文件", "参数一致时无损合并"},
 	// 音频 4
-	{"aextract", "audio", "提", "音频提取", "从视频或音频里把音轨单独拿出来", "原样复制 / MP3 / FLAC / WAV"},
-	{"tomp3", "audio", "MP3", "视频转 MP3", "把视频里的声音导出成 MP3", "128 / 192 / 320 kbps"},
+	{"aextract", "audio", "提", "音频提取", "从视频或音频里把音轨单独拿出来", "视频源可预览 · 复制 / MP3 / FLAC"},
+	{"tomp3", "audio", "MP3", "视频转 MP3", "把视频里的声音导出成 MP3", "视频源可预览 · 128 / 192 / 320"},
 	{"amerge", "audio", "并", "音频合并", "多个音频首尾相接合成一个文件", "MP3 / FLAC / WAV"},
 	{"aconvert", "audio", "转", "音频格式转换", "MP3 / FLAC / WAV / M4A / OGG 互转", "可选码率"},
 	// 图片 2
@@ -146,7 +146,7 @@ type textDef struct {
 }
 
 type sliderDef struct {
-	key, label string
+	key, label    string
 	min, max, def int
 }
 
@@ -335,8 +335,9 @@ type toolState struct {
 	opt     map[string]int
 	texts   map[string]string
 	slider  int
-	fs      int32 // 多文件列表滚动偏移
-	meta    string // 单文件信息行（选择文件时探测一次）
+	fs      int32        // 多文件列表滚动偏移
+	meta    string       // 单文件信息行（选择文件时探测一次）
+	preview *toolPreview // 单文件视频预览（0.7.0 起）
 
 	// 运行状态
 	running bool

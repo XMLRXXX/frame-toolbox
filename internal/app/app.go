@@ -7,10 +7,10 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"strconv"
-	"strings"
 	"path/filepath"
 	"runtime"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -21,6 +21,7 @@ import (
 )
 
 const appTitle = "FrameToolbox 本地工具箱"
+
 var winClass = "FrameToolboxNativeWnd"
 
 var appVersion = "dev"
@@ -133,32 +134,32 @@ type App struct {
 	seqNum int
 
 	// 队列
-	queue    []*QueueItem
-	queueRun bool
+	queue     []*QueueItem
+	queueRun  bool
 	queueStop int32
 
 	// 交互
-	hits     []hit
-	hover    string
-	press    string // 按下中的控件 id，松手清掉（给按钮做「按进去」的样子）
-	mouseX   int32
-	mouseY   int32
-	drag     string
-	dragDX   int32
-	scroll   int32
+	hits      []hit
+	hover     string
+	press     string // 按下中的控件 id，松手清掉（给按钮做「按进去」的样子）
+	mouseX    int32
+	mouseY    int32
+	drag      string
+	dragDX    int32
+	scroll    int32
 	scrollMax int32
-	hitOY    int32 // 生成命中区时的纵向滚动偏移，必须与绘制用的 g.oy 一致
-	hitClip    rect // 命中区裁剪框（网格视口），防止滚出视口的卡片盖住头部按钮
-	hitClipOn  bool
-	drawN    int32
-	caret    int32
-	focus    string
-	toast    string
-	toastAt  time.Time
-	busy     string // 正在跑的批量，空表示空闲
-	stopping bool   // 批量已请求取消，等 goroutine 收尾
-	progCur  int32
-	progMax  int32
+	hitOY     int32 // 生成命中区时的纵向滚动偏移，必须与绘制用的 g.oy 一致
+	hitClip   rect  // 命中区裁剪框（网格视口），防止滚出视口的卡片盖住头部按钮
+	hitClipOn bool
+	drawN     int32
+	caret     int32
+	focus     string
+	toast     string
+	toastAt   time.Time
+	busy      string // 正在跑的批量，空表示空闲
+	stopping  bool   // 批量已请求取消，等 goroutine 收尾
+	progCur   int32
+	progMax   int32
 
 	// 并发
 	mu        sync.Mutex
@@ -170,9 +171,9 @@ type App struct {
 	shotAt   time.Time
 	shotDone bool
 	// 自动演练：正常消息循环里跑一段交互再截图
-	livePath string
-	tickN    int
-	picking  bool
+	livePath    string
+	tickN       int
+	picking     bool
 	pendingOpen string
 
 	// 视图
@@ -185,9 +186,9 @@ type App struct {
 	ffReady    bool
 
 	// 异步
-	reqCh   chan frameReq
-	resCh   chan frameRes
-	sheetCh chan string
+	reqCh    chan frameReq
+	resCh    chan frameRes
+	sheetCh  chan string
 	sheetRes chan *sheetResult
 	repaint  chan struct{}
 
@@ -199,6 +200,11 @@ type App struct {
 	ts          *toolState
 	toolCh      chan toolMsg
 	sliderTrack rect
+	tprevCh     chan tprevReq
+	tprevRes    chan tprevMsg
+	tprevGen    int
+	tkeyCh      chan tkeyReq
+	tkeyRes     chan tkeyRes
 }
 
 type frameReq struct {
@@ -253,6 +259,10 @@ func Run(version string, args []string) {
 		sheetRes: make(chan *sheetResult, 1),
 		repaint:  make(chan struct{}, 1),
 		toolCh:   make(chan toolMsg, 128),
+		tprevCh:  make(chan tprevReq, 32),
+		tprevRes: make(chan tprevMsg, 32),
+		tkeyCh:   make(chan tkeyReq, 4),
+		tkeyRes:  make(chan tkeyRes, 4),
 		cat:      "all",
 	}
 	theApp = a
@@ -335,6 +345,8 @@ func Run(version string, args []string) {
 
 	go a.frameWorker()
 	go a.sheetWorker()
+	go a.toolPreviewWorker()
+	go a.toolKeyWorker()
 
 	logf("registering window class")
 	hInst, _, _ := pGetModuleHandle.Call(0)
@@ -418,11 +430,17 @@ func Run(version string, args []string) {
 
 	a.scale = float64(dpiOf(hwnd)) / 96.0
 	a.fitWindow()
+	if a.ts != nil && len(a.ts.files) > 0 && a.shotPath == "" {
+		a.startToolPreview(a.ts)
+	}
 
 	if a.shotPath != "" && a.livePath == "" {
 		// 同步渲染一次并存图，用于自动验证界面，不进消息循环
 		if len(files) > 0 && files[0] != "" && a.view == "" && a.ts == nil {
 			a.loadSync(files[0])
+		}
+		if a.ts != nil && len(a.ts.files) > 0 {
+			a.loadToolPreviewSync()
 		}
 		a.W, a.H = a.s(designW), a.s(designH)
 		// 自动化验证用：FG_LOGICAL 指定的逻辑尺寸优先，方便截小窗口
@@ -450,7 +468,7 @@ func Run(version string, args []string) {
 	pUpdateWindow.Call(hwnd)
 	pSetForeground.Call(hwnd)
 	pSetTimer.Call(hwnd, 1, 40, 0)
-	if len(files) > 0 && files[0] != "" {
+	if len(files) > 0 && files[0] != "" && a.view == "" && a.ts == nil {
 		logf("queue open from argv: %s", files[0])
 		a.pendingOpen = files[0]
 	}
@@ -770,6 +788,24 @@ func (a *App) drainAsync() {
 		}
 		break
 	}
+	for {
+		select {
+		case m := <-a.tprevRes:
+			a.applyToolPrevMsg(m)
+			continue
+		default:
+		}
+		break
+	}
+	for {
+		select {
+		case r := <-a.tkeyRes:
+			a.applyToolKeyRes(r)
+			continue
+		default:
+		}
+		break
+	}
 	if atomic.LoadInt32(&a.batchDone) == 1 {
 		atomic.StoreInt32(&a.batchDone, 0)
 		a.busy = ""
@@ -810,6 +846,7 @@ func (a *App) onTick() {
 		a.openVideo(p)
 	}
 	a.tickN++
+	a.toolPreviewDebounce()
 	if a.view == "" && a.ready && a.wantT != a.curAt {
 		a.curSeq++
 		req := frameReq{seq: a.curSeq, t: a.wantT, path: a.path, maxW: 1280, format: "jpg"}

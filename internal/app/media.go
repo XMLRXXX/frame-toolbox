@@ -15,6 +15,12 @@ import (
 // buildSheet 一次 ffmpeg 调用把整段视频抽成 10x6 的缩略图拼图，
 // 拖动时间轴时按格子取图，做到零延迟。
 func buildSheet(path string, info ffmpeg.Info) *sheetResult {
+	return buildSheetFile(path, info, filepath.Join(dataDir(), "sheet.jpg"))
+}
+
+// buildSheetFile 同 buildSheet，但允许指定临时文件，工具箱预览和抽帧页各用各的，
+// 切换页面时不会互相覆盖。
+func buildSheetFile(path string, info ffmpeg.Info, tmp string) *sheetResult {
 	exe, err := ffmpeg.Ensure()
 	if err != nil || info.Duration <= 0 {
 		return nil
@@ -29,7 +35,9 @@ func buildSheet(path string, info ffmpeg.Info) *sheetResult {
 	if fps < 0.005 {
 		fps = 0.005
 	}
-	tmp := filepath.Join(dataDir(), "sheet.jpg")
+	if tmp == "" {
+		tmp = filepath.Join(dataDir(), "sheet.jpg")
+	}
 	_ = os.Remove(tmp)
 
 	vf := "fps=" + strconv.FormatFloat(fps, 'f', 4, 64) + ",scale=240:-2,tile=" +
@@ -38,13 +46,14 @@ func buildSheet(path string, info ffmpeg.Info) *sheetResult {
 		"-i", path, "-vf", vf, "-frames:v", "1", "-q:v", "4", "-y", tmp)
 	ffmpeg.HideWindow(cmd)
 	if err := cmd.Run(); err != nil {
+		_ = os.Remove(tmp)
 		return nil
 	}
 	raw, err := os.ReadFile(tmp)
+	_ = os.Remove(tmp)
 	if err != nil {
 		return nil
 	}
-	_ = os.Remove(tmp)
 	bm := decodeToBitmap(raw)
 	if bm == nil {
 		return nil
@@ -74,34 +83,27 @@ func countSheetCells(bm *bitmap, cols, rows int) int32 {
 	return 0
 }
 
-// sheetCell 从拼图里取第 i 格，画到目标矩形（已算好等比位置）
+// drawSheetCell 从拼图里取第 i 格，画到目标矩形（已算好等比位置）
 func (a *App) drawSheetCell(g *gfx, dst rect, t float64) bool {
-	if a.sheet == nil || a.sheet.W <= 0 || a.sheet.H <= 0 {
+	return drawSheetCellAt(g, dst, a.sheet, a.sheetN, a.sheetFPS, t)
+}
+
+// drawSheetCellAt 通用版：工具箱预览用独立的一套拼图，不跟抽帧页抢字段。
+func drawSheetCellAt(g *gfx, dst rect, sheet *bitmap, sheetN int32, sheetFPS float64, t float64) bool {
+	if sheet == nil || sheet.W <= 0 || sheet.H <= 0 {
 		return false
 	}
 	cols, rows := int32(10), int32(6)
-	cw := a.sheet.W / cols
-	ch := a.sheet.H / rows
-	i := int32(0)
-	if a.sheetFPS > 0 {
-		i = int32(t*a.sheetFPS + 0.5)
-	}
-	last := a.sheetN - 1
-	if last < 0 || last > cols*rows-1 {
-		last = cols*rows - 1
-	}
-	if i > last {
-		i = last
-	}
-	if i < 0 {
-		i = 0
-	}
+	cw := sheet.W / cols
+	ch := sheet.H / rows
+	i := sheetIndexAt(t, sheetFPS, sheetN, int(cols), int(rows))
 	cx := (i % cols) * cw
 	cy := (i / cols) * ch
 
-	a.sheet.blitPart(g.hdc, cx, cy, cw, ch, g.px(dst.Left), g.px(dst.Top), g.px(dst.w()), g.px(dst.h()))
+	sheet.blitPart(g.hdc, cx, cy, cw, ch, g.px(dst.Left), g.px(dst.Top), g.px(dst.w()), g.px(dst.h()))
 	return true
 }
+
 // loadSync 同步打开视频并取首帧，只给 --shot 验证模式用
 func (a *App) loadSync(path string) {
 	info := ffmpeg.Probe(path)

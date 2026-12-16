@@ -206,6 +206,10 @@ func (a *App) drawToolDrop(g *gfx, sp *toolSpec, body rect) {
 /* ---------------- 单文件卡片 ---------------- */
 
 func (a *App) drawToolSingle(g *gfx, st *toolState, body rect) {
+	if st.preview != nil && toolSupportsPreview(st.id) {
+		a.drawToolSinglePreview(g, st, specOf(st.id), body)
+		return
+	}
 	f := st.files[0]
 	name := filepath.Base(f)
 	tile := rect{body.Left, body.Top, body.Right, body.Top + 108}
@@ -440,6 +444,28 @@ func (a *App) drawToolParams(g *gfx, st *toolState, sp *toolSpec, card rect) {
 		y += inputH + 16
 	}
 
+	if st.id == "trim" && st.preview != nil && st.preview.hasVideo && !st.running {
+		if y+18+22+chipH+44 <= card.Bottom-8 {
+			label("按当前画面设置", y)
+			y += 22
+			cx := x0
+			for _, c := range []struct{ id, text string }{
+				{"t:mark:in", "设为起点"},
+				{"t:mark:out", "设为终点"},
+			} {
+				cw := g.textW(c.text, 12, 500) + 26
+				a.chip(g, c.id, c.text, cx, y, cw, false)
+				cx += cw + 7
+			}
+			y += chipH + 14
+			c := uint32(colHint)
+			g.text("左/右键 逐帧 · Shift+左/右 1 秒", x0, y, w, 16, 11, 500, c, 0)
+			y += 17
+			g.text("I 设起点 · O 设终点 · 双击手柄清除", x0, y, w, 16, 11, 500, c, 0)
+			y += 22
+		}
+	}
+
 	if sp.slider != nil {
 		sl := sp.slider
 		if y+18+30 > card.Bottom-8 {
@@ -470,6 +496,15 @@ func (a *App) drawToolParams(g *gfx, st *toolState, sp *toolSpec, card rect) {
 		g.text(strconv.Itoa(sl.min), tr.Left, tr.Bottom+8, 40, 16, 10, 500, colHint, 0)
 		g.text(strconv.Itoa(sl.max), tr.Right-40, tr.Bottom+8, 40, 16, 10, 500, colHint, 2)
 		y += 44
+	}
+
+	// 使用提示：预览版把原来文件卡下方的提示挪到这里
+	if st.preview != nil && st.preview.hasVideo && !st.running {
+		if tip := toolTip(st.id); tip != "" && y+46 < card.Bottom-36 {
+			g.hline(x0, y+4, w, colLine)
+			g.textWrap(tip, x0, y+14, w, 44, 11, 500, colHint)
+			y += 62
+		}
 	}
 
 	// 底部快捷键提示
@@ -664,6 +699,7 @@ func fmtDurShort(t float64) string {
 /* ---------------- 交互动作 ---------------- */
 
 func (a *App) openTool(id string) {
+	a.dropToolPreview(a.ts)
 	if id == "grab" {
 		a.view = ""
 		a.ts = nil
@@ -689,6 +725,7 @@ func (a *App) goHome() {
 		return
 	}
 	a.view = "home"
+	a.dropToolPreview(a.ts)
 	a.ts = nil
 	a.focus = ""
 	a.drag = ""
@@ -738,6 +775,7 @@ func (a *App) setToolFiles(paths []string, appendMode bool) {
 	} else {
 		st.meta = ""
 	}
+	a.resetToolPreview(st)
 	pInvalidateRect.Call(a.hwnd, 0, 0)
 }
 
@@ -831,6 +869,15 @@ func (a *App) toolClick(id string) {
 		a.focus = "t:" + key
 		pSetFocus.Call(a.hwnd)
 		pInvalidateRect.Call(a.hwnd, 0, 0)
+	case id == "t:mark:in" || id == "t:mark:out":
+		if st.running || st.id != "trim" {
+			return
+		}
+		if id == "t:mark:in" {
+			a.toolTrimMark(st, "in")
+		} else {
+			a.toolTrimMark(st, "out")
+		}
 	case id == "t:start":
 		a.startTool()
 	case id == "t:cancel":

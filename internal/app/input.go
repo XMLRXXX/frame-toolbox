@@ -12,9 +12,18 @@ import (
 func (a *App) onMouseMove(x, y int32) {
 	a.mouseX, a.mouseY = x, y
 
-	// 工具箱：拖滑块 / 首页滚动条 / 文件列表滚动条
+	// 工具箱：拖滑块 / 首页滚动条 / 文件列表滚动条 / 预览时间轴与区间手柄
 	if a.drag == "tslider" {
 		a.toolSliderTo(x)
+		return
+	}
+	if a.drag == "tfilm" {
+		a.toolScrubTo(x)
+		return
+	}
+	if a.drag == "t:r:in" || a.drag == "t:r:out" {
+		a.hover = a.drag
+		a.toolRangeDragTo(a.drag, x)
 		return
 	}
 	if a.drag == "homebar" {
@@ -88,6 +97,18 @@ func (a *App) onMouseDown(x, y int32) {
 		a.toolListBarTo(y)
 		return
 	}
+	if h.ID == "t:film" {
+		a.drag = "tfilm"
+		pSetCapture.Call(a.hwnd)
+		a.toolScrubTo(x)
+		return
+	}
+	if h.ID == "t:r:in" || h.ID == "t:r:out" {
+		a.drag = h.ID
+		pSetCapture.Call(a.hwnd)
+		a.toolRangeDragTo(h.ID, x)
+		return
+	}
 	if h.ID == "range:in" || h.ID == "range:out" {
 		a.drag = h.ID
 		pSetCapture.Call(a.hwnd)
@@ -138,6 +159,15 @@ func (a *App) onMouseUp(x, y int32) {
 		pReleaseCapture.Call(a.hwnd)
 		return
 	}
+	if a.drag == "tfilm" || a.drag == "t:r:in" || a.drag == "t:r:out" {
+		a.drag = ""
+		pReleaseCapture.Call(a.hwnd)
+		if st := a.ts; st != nil {
+			a.toolPreviewFlush(st)
+		}
+		pInvalidateRect.Call(a.hwnd, 0, 0)
+		return
+	}
 	if a.drag == "range:in" || a.drag == "range:out" {
 		a.drag = ""
 		pReleaseCapture.Call(a.hwnd)
@@ -186,6 +216,20 @@ func (a *App) onDblClick(x, y int32) {
 		a.rangeOut = 0
 		a.showToast("区间终点已清除")
 		pInvalidateRect.Call(a.hwnd, 0, 0)
+	case "t:r:in":
+		if st := a.ts; st != nil && st.preview != nil && !st.running {
+			st.texts["ta"] = ""
+			st.done, st.errMsg = false, ""
+			a.showToast("起点已清除，从开头算")
+			pInvalidateRect.Call(a.hwnd, 0, 0)
+		}
+	case "t:r:out":
+		if st := a.ts; st != nil && st.preview != nil && !st.running {
+			st.texts["tb"] = ""
+			st.done, st.errMsg = false, ""
+			a.showToast("终点已清除，到结尾算")
+			pInvalidateRect.Call(a.hwnd, 0, 0)
+		}
 	}
 }
 
@@ -382,6 +426,10 @@ func (a *App) onKey(vk int32) {
 		if a.view == "tool" || a.view == "" {
 			a.goHome()
 		}
+		return
+	}
+	if a.view == "tool" {
+		a.onToolPreviewKey(vk)
 		return
 	}
 	if a.view != "" {

@@ -30,7 +30,7 @@ jobs:
           bash tools/fetch-poppler.sh
 
       - name: Test
-        run: go test ./internal/ffmpeg ./internal/doc
+        run: go test ./internal/app ./internal/ffmpeg ./internal/doc
 
       - name: Build Windows exe
         run: |
