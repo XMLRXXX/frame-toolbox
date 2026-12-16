@@ -15,9 +15,10 @@
 
 > **TinyTools 系列**：[MusicSorter 歌单整理](https://github.com/XMLRXXX/music-playlist-sorter) · [FrameToolbox 本地工具箱](https://github.com/XMLRXXX/frame-toolbox) · [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) · [ChatClean 对话清洗](https://github.com/XMLRXXX/chat-clean) · [PhoneRemote 手机遥控](https://github.com/XMLRXXX/phone-remote) · [旧版存档](https://github.com/XMLRXXX/XMLRXXX)
 
-| 首页：14 个工具一览 | 视频裁剪：画面预览、缩略图时间轴、起止滑块 |
-| :---: | :---: |
-| <img src="docs/screenshot-home.png" width="420" alt="FrameToolbox 首页"> | <img src="docs/screenshot-tool.png" width="420" alt="FrameToolbox 视频裁剪页：视频预览与时间轴"> |
+<p align="center">
+  <img src="docs/screenshot-home.png" width="420" alt="FrameToolbox 首页">
+  <img src="docs/screenshot-tool.png" width="420" alt="FrameToolbox 视频裁剪页">
+</p>
 
 Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.7.2**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览。
 
