@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/draw"
 	"image/jpeg"
 	"os"
 	"path/filepath"
@@ -14,6 +13,8 @@ import (
 	_ "image/gif"
 	_ "image/png"
 
+	_ "golang.org/x/image/bmp"
+	_ "golang.org/x/image/tiff"
 	_ "golang.org/x/image/webp"
 )
 
@@ -36,12 +37,21 @@ type pdfPage struct {
 // ImagesToPDF 把多张图片合成一个 PDF 文件。
 // a4=true：每页 A4 竖版，图片等比缩放居中、四周留白；false：页面按原图尺寸（96dpi 换算 pt）。
 func ImagesToPDF(files []string, out string, a4 bool, onStep func(done, total int)) error {
+	return ImagesToPDFRot(files, nil, out, a4, onStep)
+}
+
+// ImagesToPDFRot 同 ImagesToPDF，可按顺序为每张图指定顺时针旋转角度（0/90/180/270）。
+func ImagesToPDFRot(files []string, rots []int, out string, a4 bool, onStep func(done, total int)) error {
 	if len(files) == 0 {
 		return fmt.Errorf("没有图片")
 	}
 	var pages []pdfPage
 	for i, f := range files {
-		pg, err := loadImagePage(f, a4)
+		rot := 0
+		if i < len(rots) {
+			rot = rots[i]
+		}
+		pg, err := loadImagePage(f, a4, rot)
 		if err != nil {
 			return fmt.Errorf("%s：%v", filepath.Base(f), err)
 		}
@@ -108,15 +118,16 @@ func ImagesToPDF(files []string, out string, a4 bool, onStep func(done, total in
 }
 
 // loadImagePage 读一张图，转成可嵌入 PDF 的 JPEG 字节并算好版面
-func loadImagePage(path string, a4 bool) (pdfPage, error) {
+func loadImagePage(path string, a4 bool, rot int) (pdfPage, error) {
 	pg := pdfPage{cs: "DeviceRGB"}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return pg, fmt.Errorf("读不了文件：%v", err)
 	}
-	// JPEG 且是常规 RGB/灰度：原样嵌入，不二次压缩
+	rot = normalizeRotation(rot)
+	// JPEG 且是常规 RGB/灰度、未旋转：原样嵌入，不二次压缩
 	ext := strings.ToLower(filepath.Ext(path))
-	if ext == ".jpg" || ext == ".jpeg" {
+	if rot == 0 && (ext == ".jpg" || ext == ".jpeg") {
 		if cfg, err := jpeg.DecodeConfig(bytes.NewReader(raw)); err == nil {
 			switch cfg.ColorModel {
 			case color.YCbCrModel:
@@ -131,16 +142,12 @@ func loadImagePage(path string, a4 bool) (pdfPage, error) {
 		if err != nil {
 			return pg, fmt.Errorf("图片解码失败（%v）", err)
 		}
-		b := img.Bounds()
-		w, h := b.Dx(), b.Dy()
-		dst := image.NewRGBA(image.Rect(0, 0, w, h))
-		draw.Draw(dst, dst.Bounds(), image.White, image.Point{}, draw.Src)
-		draw.Draw(dst, dst.Bounds(), img, b.Min, draw.Over)
+		dst := flattenRotate(img, rot)
 		var jb bytes.Buffer
 		if err := jpeg.Encode(&jb, dst, &jpeg.Options{Quality: 92}); err != nil {
 			return pg, fmt.Errorf("JPEG 编码失败（%v）", err)
 		}
-		pg.jpg, pg.pw, pg.ph, pg.cs = jb.Bytes(), w, h, "DeviceRGB"
+		pg.jpg, pg.pw, pg.ph, pg.cs = jb.Bytes(), dst.Bounds().Dx(), dst.Bounds().Dy(), "DeviceRGB"
 	}
 	if pg.pw <= 0 || pg.ph <= 0 {
 		return pg, fmt.Errorf("图片尺寸无效")

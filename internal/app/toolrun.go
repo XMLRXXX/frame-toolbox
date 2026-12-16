@@ -204,7 +204,9 @@ func (a *App) startTool() {
 			}
 		}
 	}
+	st.ensureRots()
 	files := append([]string{}, st.files...)
+	rots := append([]int{}, st.rots...)
 	slider := st.slider
 	ctx, cancel := context.WithCancel(context.Background())
 	st.gen++
@@ -213,7 +215,7 @@ func (a *App) startTool() {
 	st.cancel = cancel
 	st.pct = 0
 	st.status = "准备中…"
-	go a.runToolJob(ctx, gen, st.id, files, opts, texts, slider, overwrite)
+	go a.runToolJob(ctx, gen, st.id, files, rots, opts, texts, slider, overwrite)
 	pInvalidateRect.Call(a.hwnd, 0, 0)
 }
 
@@ -279,7 +281,7 @@ func (a *App) applyToolMsg(m toolMsg) {
 
 /* ---------------- 后台执行 ---------------- */
 
-func (a *App) runToolJob(ctx context.Context, gen int, id string, files []string, opts map[string]string, texts map[string]string, slider int, overwrite bool) {
+func (a *App) runToolJob(ctx context.Context, gen int, id string, files []string, rots []int, opts map[string]string, texts map[string]string, slider int, overwrite bool) {
 	post := func(m toolMsg) {
 		m.gen = gen
 		a.toolCh <- m
@@ -704,7 +706,7 @@ func (a *App) runToolJob(ctx context.Context, gen int, id string, files []string
 		dir0 := filepath.Dir(files[0])
 		out := resolve(filepath.Join(dir0, fileBase(files[0])+".pdf"))
 		post(toolMsg{pct: 1, status: "正在生成 PDF…"})
-		err := doc.ImagesToPDF(files, out, opts["page"] != "orig", func(d, t int) {
+		err := doc.ImagesToPDFRot(files, rots, out, opts["page"] != "orig", func(d, t int) {
 			if t > 0 {
 				post(toolMsg{pct: int32(2 + 96*d/t)})
 			}
@@ -750,7 +752,7 @@ func (a *App) runToolJob(ctx context.Context, gen int, id string, files []string
 		case "merge":
 			out := resolve(filepath.Join(dir0, fileBase(files[0])+"_merged.pdf"))
 			post(toolMsg{pct: 1, status: "正在合并…"})
-			err := doc.PDFMergeMixed(files, out, func(d, t int) {
+			err := doc.PDFMergeMixedRot(files, rots, out, func(d, t int) {
 				if t > 0 {
 					post(toolMsg{pct: int32(2 + 96*d/t)})
 				}
@@ -868,6 +870,7 @@ func flattenWhite(img image.Image) image.Image {
 	draw.Draw(dst, dst.Bounds(), img, b.Min, draw.Over)
 	return dst
 }
+
 /* ---------------- 命令行自测（无界面跑一次工具） ---------------- */
 
 // runCliJob 用法：FrameToolbox.exe --job <工具id> <文件...>
@@ -927,7 +930,7 @@ func runCliJob(a *App, id string, files []string) {
 	}
 	logf("CLI_JOB start tool=%s files=%v opts=%v texts=%v slider=%d", id, files, opts, texts, slider)
 	ctx := context.Background()
-	go a.runToolJob(ctx, 1, id, files, opts, texts, slider, false)
+	go a.runToolJob(ctx, 1, id, files, nil, opts, texts, slider, false)
 	for m := range a.toolCh {
 		if m.done {
 			if m.err != "" {

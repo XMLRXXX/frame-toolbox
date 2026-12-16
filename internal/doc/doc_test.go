@@ -106,3 +106,43 @@ func TestPDFPipeline(t *testing.T) {
 		t.Fatal("want empty spec error")
 	}
 }
+func TestImagesToPDFRotate(t *testing.T) {
+	dir := t.TempDir()
+	img := filepath.Join(dir, "wide.png")
+	makePNG(t, img, 400, 200)
+	pg, err := loadImagePage(img, false, 90)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pg.pw != 200 || pg.ph != 400 {
+		t.Fatalf("rot 90 size=%dx%d", pg.pw, pg.ph)
+	}
+	pg, err = loadImagePage(img, true, 270)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pg.pw != 200 || pg.ph != 400 {
+		t.Fatalf("rot 270 size=%dx%d", pg.pw, pg.ph)
+	}
+	out := filepath.Join(dir, "rot.pdf")
+	if err := ImagesToPDFRot([]string{img}, []int{90}, out, true, nil); err != nil {
+		t.Fatalf("ImagesToPDFRot: %v", err)
+	}
+	if n, err := PDFPageCount(out); err != nil || n != 1 {
+		t.Fatalf("pages=%d err=%v", n, err)
+	}
+	mix := filepath.Join(dir, "mix.pdf")
+	if err := PDFMergeMixedRot([]string{img, out}, []int{180, 0}, mix, nil); err != nil {
+		t.Fatalf("PDFMergeMixedRot: %v", err)
+	}
+	if n, err := PDFPageCount(mix); err != nil || n != 2 {
+		t.Fatalf("mix pages=%d err=%v", n, err)
+	}
+	// 像素方向：横图顺时针 90° 后，左上角应是原图左下角
+	src := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	src.SetRGBA(0, 1, color.RGBA{255, 0, 0, 255})
+	rot := flattenRotate(src, 90)
+	if got := rot.RGBAAt(0, 0); got.R != 255 || got.G != 0 {
+		t.Fatalf("rot90 corner=%v", got)
+	}
+}

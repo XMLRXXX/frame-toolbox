@@ -19,7 +19,7 @@
 | :---: | :---: |
 | <img src="docs/screenshot-home.png" width="420" alt="FrameToolbox 首页"> | <img src="docs/screenshot-tool.png" width="420" alt="FrameToolbox 视频裁剪页：视频预览与时间轴"> |
 
-Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.7.1**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览；完整方案见 [docs/PLAN.md](docs/PLAN.md)。
+Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.7.2**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览；完整方案见 [docs/PLAN.md](docs/PLAN.md)。
 
 ## 能做什么
 
@@ -29,16 +29,16 @@ Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览
 | | 视频裁剪 | 起止时间裁剪；无损复制或精确重编码（libx264 CRF 18）；支持画面预览、起止双滑块、关键帧刻度、逐帧微调 |
 | | 视频压缩 | 画质档 高 / 中 / 小（CRF 20 / 24 / 28），分辨率 原画 / 1080p / 720p / 480p；压缩前可看画面与输出尺寸 |
 | | 视频格式转换 | MP4 / MKV / MOV / TS / WebM 互转；带画面预览与编码信息 |
-| | 视频合并 | 多段按顺序拼接；规格一致时无损 concat，不一致自动统一重编码（预览计划在 0.7.1） |
+| | 视频合并 | 多段按顺序拼接；规格一致时无损 concat，不一致自动统一重编码（多段缩略图预览计划在 0.7.3） |
 | 音频 · 4 | 音频提取 | 从视频 / 音频取音轨：原样复制或转 WAV / MP3 / FLAC；视频源可预览画面，纯音频显示占位提示 |
 | | 视频转 MP3 | 128 / 192 / 320 kbps；视频源可预览画面 |
 | | 音频合并 | 多段首尾相接；输出 MP3 / FLAC / WAV |
 | | 音频格式转换 | MP3 / FLAC / WAV / M4A / OGG 互转，可选码率 |
 | 图片 · 2 | 图片压缩 | 批量 JPG / PNG / WebP，质量 40–95，可转 JPG / WebP 或保持原格式 |
 | | HEIC 转换 | 苹果 HEIC / HEIF 照片批量转 JPG / PNG |
-| 文档 · 3 | 图片转 PDF | 多图合成 PDF，A4 居中留白或原始尺寸 |
+| 文档 · 3 | 图片转 PDF | 多图合成 PDF，A4 居中留白或原始尺寸；列表带缩略图，可逐张左转 / 右转 |
 | | PDF 转图片 | 页范围导出，150 / 200 / 300 DPI，PNG / JPG |
-| | PDF 页面管理 | 合并 PDF（可混入图片）、拆出指定页、删除指定页 |
+| | PDF 页面管理 | 合并 PDF（可混入图片，图片按 A4 转为页面并可逐张旋转）、拆出指定页、删除指定页 |
 
 已明确不做：GIF 动图、视频去水印 / 加水印 / 播放器、音频编辑、证件照、图片编辑 / 水印 / 去水印、NCM、视频解析。
 
@@ -54,7 +54,7 @@ Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览
 
 ## 安装与使用
 
-1. 到 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases/latest) 下载最新版 `FrameToolbox-<版本>.exe`（如 `FrameToolbox-0.7.1.exe`）
+1. 到 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases/latest) 下载最新版 `FrameToolbox-<版本>.exe`（如 `FrameToolbox-0.7.2.exe`）
 2. 双击就能用；支持把文件或文件夹直接拖进窗口
 3. 在首页选工具 → 拖入文件 → 改参数 → 点「开始处理」
 

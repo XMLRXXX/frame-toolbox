@@ -33,9 +33,9 @@ var toolDefs = []toolDef{
 	{"imgmin", "image", "压", "图片压缩", "批量压缩 JPG / PNG / WebP 图片", "质量 40–95 · 可转 WebP"},
 	{"heic", "image", "H", "HEIC 转换", "把苹果 HEIC / HEIF 照片转成 JPG / PNG", "批量转换"},
 	// 文档 3
-	{"img2pdf", "doc", "PDF", "图片转 PDF", "多张图片合成一个 PDF 文档", "A4 居中或原始尺寸"},
+	{"img2pdf", "doc", "PDF", "图片转 PDF", "多张图片合成一个 PDF 文档", "缩略图预览 · 逐张旋转"},
 	{"pdf2img", "doc", "图", "PDF 转图片", "把 PDF 每一页导出为 PNG / JPG", "150 / 200 / 300 DPI"},
-	{"pdfmg", "doc", "页", "PDF 页面管理", "合并 PDF、拆出指定页、删除指定页", "支持混入图片"},
+	{"pdfmg", "doc", "页", "PDF 页面管理", "合并 PDF、拆出指定页、删除指定页", "混入图片 · 可逐张旋转"},
 }
 
 type toolCat struct{ key, label string }
@@ -335,9 +335,11 @@ type toolState struct {
 	opt     map[string]int
 	texts   map[string]string
 	slider  int
-	fs      int32        // 多文件列表滚动偏移
-	meta    string       // 单文件信息行（选择文件时探测一次）
-	preview *toolPreview // 单文件视频预览（0.7.0 起）
+	fs      int32                  // 多文件列表滚动偏移
+	meta    string                 // 单文件信息行（选择文件时探测一次）
+	preview *toolPreview           // 单文件视频预览（0.7.0 起）
+	rots    []int                  // 与 files 对齐的图片旋转角度（顺时针 0/90/180/270）
+	thumbs  map[string]*thumbEntry // 图片缩略图缓存（PDF 图片列表用）
 
 	// 运行状态
 	running bool

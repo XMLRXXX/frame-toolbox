@@ -33,6 +33,11 @@ func PDFPageCount(in string) (int, error) {
 
 // PDFMergeMixed 按顺序合并多个 PDF 与图片（图片自动转成 A4 页面）为一个 PDF。
 func PDFMergeMixed(files []string, out string, onStep func(done, total int)) error {
+	return PDFMergeMixedRot(files, nil, out, onStep)
+}
+
+// PDFMergeMixedRot 同 PDFMergeMixed，可按顺序为图片指定顺时针旋转角度（0/90/180/270）。
+func PDFMergeMixedRot(files []string, rots []int, out string, onStep func(done, total int)) error {
 	if len(files) == 0 {
 		return fmt.Errorf("没有文件")
 	}
@@ -47,8 +52,12 @@ func PDFMergeMixed(files []string, out string, onStep func(done, total int)) err
 		if strings.EqualFold(filepath.Ext(f), ".pdf") {
 			pdfs = append(pdfs, f)
 		} else {
+			rot := 0
+			if i < len(rots) {
+				rot = rots[i]
+			}
 			tp := filepath.Join(tmpDir, fmt.Sprintf("img%04d.pdf", i))
-			if err := ImagesToPDF([]string{f}, tp, true, nil); err != nil {
+			if err := ImagesToPDFRot([]string{f}, []int{rot}, tp, true, nil); err != nil {
 				return err
 			}
 			pdfs = append(pdfs, tp)

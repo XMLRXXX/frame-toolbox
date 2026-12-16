@@ -263,11 +263,11 @@ func toolTip(id string) string {
 	case "heic":
 		return "HEIC / HEIF 来自苹果设备；批量转换会在原目录生成 _conv 文件"
 	case "img2pdf":
-		return "按列表顺序合成；A4 模式四周留白并居中"
+		return "按列表顺序合成；点每行「左转 / 右转」调整图片方向；A4 模式四周留白并居中"
 	case "pdf2img":
 		return "导出到原 PDF 旁边的「_pages」文件夹，文件名为「第N页」"
 	case "pdfmg":
-		return "合并模式可混入图片（按 A4 转为页面）；拆出 / 删除模式只处理一个 PDF"
+		return "合并模式可混入图片（按 A4 转为页面，可左转 / 右转）；拆出 / 删除模式只处理一个 PDF"
 	}
 	return ""
 }
@@ -275,8 +275,8 @@ func toolTip(id string) string {
 /* ---------------- 多文件列表 ---------------- */
 
 func (a *App) drawToolFileList(g *gfx, st *toolState, body rect) {
-	rowH := int32(48)
-	step := rowH + 6
+	rowH, step := toolListRowMetrics(st.id)
+	rich := pdfImageListMode(st.id)
 	n := int32(len(st.files))
 	vis := body.h() / step
 	if vis < 1 {
@@ -308,22 +308,78 @@ func (a *App) drawToolFileList(g *gfx, st *toolState, body rect) {
 		g.roundRect(r.Left, r.Top, r.w(), r.h(), 10, colCard, colLine, 1)
 		// 序号
 		g.text(fmt.Sprintf("%02d", i+1), r.Left+12, r.Top, 26, rowH, 11, 700, colAccent, 0)
-		// 名称 + 大小
-		bw := int32(3 * 32)
-		nw := r.w() - 44 - bw - 16
-		g.text(filepath.Base(f), r.Left+42, r.Top+5, nw, 20, 13, 600, colText, 0)
-		g.text(fmt.Sprintf("%s · %s", strings.ToUpper(strings.TrimPrefix(filepath.Ext(f), ".")), humanSize(statSize(f))), r.Left+42, r.Top+24, nw, 16, 10, 500, colHint, 0)
 
-		// 三个小按钮：↑ ↓ ✕
-		bw1 := int32(30)
-		gap := int32(4)
-		bx := r.Right - 8 - (bw1*3 + gap*2)
-		up := rect{bx, r.Top + 9, bx + bw1, r.Top + 9 + 30}
-		dn := rect{up.Right + gap, up.Top, up.Right + gap + bw1, up.Bottom}
-		rm := rect{dn.Right + gap, up.Top, dn.Right + gap + bw1, up.Bottom}
-		a.miniBtn(g, fmt.Sprintf("t:up:%d", i), up, "↑", i > 0)
-		a.miniBtn(g, fmt.Sprintf("t:down:%d", i), dn, "↓", i < len(st.files)-1)
-		a.miniBtn(g, fmt.Sprintf("t:rm:%d", i), rm, "✕", true)
+		if rich {
+			imgFile := isImageInputFile(f)
+			rot := st.rotAt(i)
+			box := rect{r.Left + 38, r.Top + (rowH-thumbBoxSize)/2, r.Left + 38 + thumbBoxSize, r.Top + (rowH-thumbBoxSize)/2 + thumbBoxSize}
+			g.roundRect(box.Left, box.Top, box.w(), box.h(), 8, colSurface2, colLine, 1)
+			if imgFile {
+				if bm := st.thumbAt(f, rot); bm != nil {
+					inner := rect{box.Left + 3, box.Top + 3, box.Right - 3, box.Bottom - 3}
+					bm.blitPart(g.hdc, 0, 0, bm.W, bm.H, g.px(inner.Left), g.px(inner.Top), g.px(inner.w()), g.px(inner.h()))
+				} else {
+					g.text("IMG", box.Left, box.Top, box.w(), box.h(), 10, 700, colAccent, 1)
+				}
+			} else {
+				g.text("PDF", box.Left, box.Top, box.w(), box.h(), 11, 700, colAccent, 1)
+			}
+
+			gap := int32(4)
+			bw1 := int32(30)
+			bRot := int32(42)
+			total := bw1*3 + gap*2
+			if imgFile {
+				total = bw1*3 + bRot*2 + gap*4
+			}
+			bx := r.Right - 8 - total
+			by := r.Top + (rowH-30)/2
+			tx := box.Right + 12
+			nw := bx - 10 - tx
+			if nw < 40 {
+				nw = 40
+			}
+			g.text(filepath.Base(f), tx, r.Top+12, nw, 20, 13, 600, colText, 0)
+			meta := fmt.Sprintf("%s · %s", strings.ToUpper(strings.TrimPrefix(filepath.Ext(f), ".")), humanSize(statSize(f)))
+			if imgFile {
+				meta += " · " + rotLabel(rot)
+			}
+			g.text(meta, tx, r.Top+38, nw, 16, 10, 500, colHint, 0)
+
+			up := rect{bx, by, bx + bw1, by + 30}
+			bx = up.Right + gap
+			dn := rect{bx, by, bx + bw1, by + 30}
+			bx = dn.Right + gap
+			a.miniBtn(g, fmt.Sprintf("t:up:%d", i), up, "↑", i > 0)
+			a.miniBtn(g, fmt.Sprintf("t:down:%d", i), dn, "↓", i < len(st.files)-1)
+			if imgFile {
+				rl := rect{bx, by, bx + bRot, by + 30}
+				bx = rl.Right + gap
+				rr := rect{bx, by, bx + bRot, by + 30}
+				bx = rr.Right + gap
+				a.miniBtn(g, fmt.Sprintf("t:rotl:%d", i), rl, "左转", true)
+				a.miniBtn(g, fmt.Sprintf("t:rotr:%d", i), rr, "右转", true)
+			}
+			rm := rect{bx, by, bx + bw1, by + 30}
+			a.miniBtn(g, fmt.Sprintf("t:rm:%d", i), rm, "✕", true)
+		} else {
+			// 名称 + 大小
+			bw := int32(3 * 32)
+			nw := r.w() - 44 - bw - 16
+			g.text(filepath.Base(f), r.Left+42, r.Top+5, nw, 20, 13, 600, colText, 0)
+			g.text(fmt.Sprintf("%s · %s", strings.ToUpper(strings.TrimPrefix(filepath.Ext(f), ".")), humanSize(statSize(f))), r.Left+42, r.Top+24, nw, 16, 10, 500, colHint, 0)
+
+			// 三个小按钮：↑ ↓ ✕
+			bw1 := int32(30)
+			gap := int32(4)
+			bx := r.Right - 8 - (bw1*3 + gap*2)
+			up := rect{bx, r.Top + 9, bx + bw1, r.Top + 9 + 30}
+			dn := rect{up.Right + gap, up.Top, up.Right + gap + bw1, up.Bottom}
+			rm := rect{dn.Right + gap, up.Top, dn.Right + gap + bw1, up.Bottom}
+			a.miniBtn(g, fmt.Sprintf("t:up:%d", i), up, "↑", i > 0)
+			a.miniBtn(g, fmt.Sprintf("t:down:%d", i), dn, "↓", i < len(st.files)-1)
+			a.miniBtn(g, fmt.Sprintf("t:rm:%d", i), rm, "✕", true)
+		}
 	}
 	a.hitClipOn = false
 	pRestoreDC.Call(g.hdc, dcSave)
@@ -700,6 +756,9 @@ func fmtDurShort(t float64) string {
 
 func (a *App) openTool(id string) {
 	a.dropToolPreview(a.ts)
+	if a.ts != nil {
+		a.ts.dropThumbs()
+	}
 	if id == "grab" {
 		a.view = ""
 		a.ts = nil
@@ -726,6 +785,9 @@ func (a *App) goHome() {
 	}
 	a.view = "home"
 	a.dropToolPreview(a.ts)
+	if a.ts != nil {
+		a.ts.dropThumbs()
+	}
 	a.ts = nil
 	a.focus = ""
 	a.drag = ""
@@ -748,7 +810,9 @@ func (a *App) setToolFiles(paths []string, appendMode bool) {
 		}
 		for _, p := range paths {
 			if !seen[strings.ToLower(p)] {
+				st.ensureRots()
 				st.files = append(st.files, p)
+				st.rots = append(st.rots, 0)
 				seen[strings.ToLower(p)] = true
 			}
 		}
@@ -764,7 +828,10 @@ func (a *App) setToolFiles(paths []string, appendMode bool) {
 		}
 		st.files = uniq
 		st.fs = 0
+		st.rots = make([]int, len(uniq))
 	}
+	st.ensureRots()
+	st.retainThumbs()
 	st.done = false
 	st.errMsg = ""
 	st.pct = 0
@@ -823,6 +890,31 @@ func (a *App) toolClick(id string) {
 		st.done = false
 		st.errMsg = ""
 		pInvalidateRect.Call(a.hwnd, 0, 0)
+	case strings.HasPrefix(id, "t:rotl:"), strings.HasPrefix(id, "t:rotr:"):
+		if st.running {
+			a.showToast("任务进行中，先取消再调整")
+			return
+		}
+		if !pdfImageListMode(st.id) {
+			return
+		}
+		parts := strings.Split(id, ":")
+		if len(parts) < 3 {
+			return
+		}
+		idx, err := strconv.Atoi(parts[2])
+		if err != nil || idx < 0 || idx >= len(st.files) || !isImageInputFile(st.files[idx]) {
+			return
+		}
+		st.ensureRots()
+		if parts[1] == "rotl" {
+			st.rots[idx] = normalizeDeg(st.rots[idx] - 90)
+		} else {
+			st.rots[idx] = normalizeDeg(st.rots[idx] + 90)
+		}
+		st.done = false
+		st.errMsg = ""
+		pInvalidateRect.Call(a.hwnd, 0, 0)
 	case strings.HasPrefix(id, "t:up:"), strings.HasPrefix(id, "t:down:"), strings.HasPrefix(id, "t:rm:"):
 		if st.running {
 			a.showToast("任务进行中，先取消再调整")
@@ -836,21 +928,26 @@ func (a *App) toolClick(id string) {
 		if err != nil || idx < 0 || idx >= len(st.files) {
 			return
 		}
+		st.ensureRots()
 		switch parts[1] {
 		case "up":
 			if idx > 0 {
 				st.files[idx-1], st.files[idx] = st.files[idx], st.files[idx-1]
+				st.rots[idx-1], st.rots[idx] = st.rots[idx], st.rots[idx-1]
 			}
 		case "down":
 			if idx < len(st.files)-1 {
 				st.files[idx+1], st.files[idx] = st.files[idx], st.files[idx+1]
+				st.rots[idx+1], st.rots[idx] = st.rots[idx], st.rots[idx+1]
 			}
 		case "rm":
 			st.files = append(st.files[:idx], st.files[idx+1:]...)
+			st.rots = append(st.rots[:idx], st.rots[idx+1:]...)
 			if idx < int(st.fs) {
 				st.fs--
 			}
 		}
+		st.retainThumbs()
 		st.meta = ""
 		if len(st.files) > 0 {
 			st.meta = fileMeta(st.files[0])
@@ -942,8 +1039,7 @@ func (a *App) toolListScroll(y, delta int32) bool {
 	if !tr.body.in(a.mouseX, a.mouseY) {
 		return false
 	}
-	rowH := int32(48)
-	step := rowH + 6
+	_, step := toolListRowMetrics(st.id)
 	vis := tr.body.h() / step
 	if vis < 1 {
 		vis = 1
@@ -1055,8 +1151,7 @@ func (a *App) toolListBarTo(y int32) {
 	}
 	L := a.layout()
 	tr := a.toolRects(L)
-	rowH := int32(48)
-	step := rowH + 6
+	_, step := toolListRowMetrics(st.id)
 	vis := tr.body.h() / step
 	if vis < 1 {
 		vis = 1
