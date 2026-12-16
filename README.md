@@ -13,13 +13,13 @@
   <p><a href="https://github.com/XMLRXXX/frame-toolbox/releases/latest"><b>下载最新版（GitHub Releases）</b></a></p>
 </div>
 
-> **TinyTools 系列**：[FrameToolbox 本地工具箱](https://github.com/XMLRXXX/frame-toolbox) · [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) · [ChatClean 对话清洗](https://github.com/XMLRXXX/chat-clean) · [PhoneRemote 手机遥控](https://github.com/XMLRXXX/phone-remote) · [旧版存档](https://github.com/XMLRXXX/XMLRXXX)
+> **TinyTools 系列**：[MusicSorter 歌单整理](https://github.com/XMLRXXX/music-playlist-sorter) · [FrameToolbox 本地工具箱](https://github.com/XMLRXXX/frame-toolbox) · [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) · [ChatClean 对话清洗](https://github.com/XMLRXXX/chat-clean) · [PhoneRemote 手机遥控](https://github.com/XMLRXXX/phone-remote) · [旧版存档](https://github.com/XMLRXXX/XMLRXXX)
 
 | 首页：14 个工具一览 | 视频裁剪：画面预览、缩略图时间轴、起止滑块 |
 | :---: | :---: |
 | <img src="docs/screenshot-home.png" width="420" alt="FrameToolbox 首页"> | <img src="docs/screenshot-tool.png" width="420" alt="FrameToolbox 视频裁剪页：视频预览与时间轴"> |
 
-Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.7.2**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览；完整方案见 [docs/PLAN.md](docs/PLAN.md)。
+Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.7.2**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览。
 
 ## 能做什么
 
@@ -75,48 +75,13 @@ Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览
 - 内置 FFmpeg 首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\ffmpeg-7.1.exe`
 - 内置 Poppler（PDF 转图片）首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\poppler-26.09\`
 
-## 目录结构
-
-```
-cmd/frametoolbox/       入口（窗口、命令行参数、--shot 截图自检）
-internal/app/           首页、工具页、视频预览、任务队列、Win32 窗口与 GDI 绘制
-internal/ffmpeg/        内嵌 FFmpeg 的释放、进度解析与各工具参数
-internal/doc/           图片转 PDF、PDF 转图片（Poppler）、PDF 页面管理（pdfcpu）
-build/                  app.manifest、icon.ico/png、versioninfo.json
-docs/                   截图、方案
-tools/                  构建前拉取 FFmpeg / Poppler 的脚本（二进制不进仓库）
-licenses/               第三方许可证原文
-```
-
-## 构建
-
-```bash
-# 需要 Go 1.23+ 与 goversioninfo
-go install github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest
-
-# 1. 拉内置 FFmpeg（87MB，不进仓库）
-tools/fetch-ffmpeg.sh
-#    Windows 可用 PowerShell：
-#    powershell -ExecutionPolicy Bypass -File tools\fetch-ffmpeg.ps1
-
-# 2. 拉内置 PDF 渲染组件 Poppler（约 21MB，不进仓库）
-tools/fetch-poppler.sh
-
-# 3. 生成版本资源并编译（不要加 -s -w）
-goversioninfo -64 -o cmd/frametoolbox/rsrc_windows_amd64.syso \
-  -icon build/icon.ico -manifest build/app.manifest build/versioninfo.json
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
-  go build -trimpath -ldflags "-H=windowsgui -X main.version=$(cat VERSION)" \
-  -o FrameToolbox.exe ./cmd/frametoolbox
-```
-
-Windows 本机也可直接运行 `build.bat`。**不要加 `-s -w`**：剥掉符号表的 Go 程序容易被国产杀软按「代码混淆器 / 加壳」误报。
-
-测试：`go test ./internal/ffmpeg ./internal/doc`。
-
 ## 命令行
 
 沿用 FrameGrab 的三个子命令：`FrameToolbox.exe --probe / --frame / --zip`（详见 [FrameGrab README](https://github.com/XMLRXXX/frame-grab#命令行)）。
+
+## 开发与构建
+
+自己编译、测试、项目结构与完整方案整理在 [docs/DEV.md](docs/DEV.md)（方案原文见 [docs/PLAN.md](docs/PLAN.md)）。
 
 ## 参与贡献
 
