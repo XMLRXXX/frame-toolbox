@@ -292,7 +292,7 @@ func iabs32(v int32) int32 {
 
 func (a *App) onWheel(x, y, delta int32) {
 	if a.view == "home" {
-		a.homeScroll += delta * 64
+		a.homeScroll -= delta * 64
 		if a.homeScroll < 0 {
 			a.homeScroll = 0
 		}
@@ -309,8 +309,8 @@ func (a *App) onWheel(x, y, delta int32) {
 	L := a.layout()
 	// 结果网格里滚缩略图
 	if L.resultGrid.in(x, y+a.scroll) {
-		// 滚轮向前（delta>0）＝ 往下翻，跟浏览器/资源管理器一致
-		a.gridScroll += delta * 60
+		// 滚轮向前（delta>0）＝ 往上翻，跟浏览器/资源管理器一致
+		a.gridScroll -= delta * 60
 		if a.gridScroll < 0 {
 			a.gridScroll = 0
 		}
@@ -322,7 +322,7 @@ func (a *App) onWheel(x, y, delta int32) {
 	}
 	// 只有小窗口堆叠、整页放不下时才滚页面；双栏模式 scrollMax 恒为 0
 	if a.scrollMax > 0 {
-		a.scroll += delta * 60
+		a.scroll -= delta * 60
 		if a.scroll < 0 {
 			a.scroll = 0
 		}

@@ -3,13 +3,13 @@
     "FileVersion": {
       "Major": 0,
       "Minor": 7,
-      "Patch": 0,
+      "Patch": 1,
       "Build": 0
     },
     "ProductVersion": {
       "Major": 0,
       "Minor": 7,
-      "Patch": 0,
+      "Patch": 1,
       "Build": 0
     },
     "FileFlagsMask": "63",
@@ -22,12 +22,12 @@
     "Comments": "本地视频工具箱：抽帧 / 裁剪 / 压缩 / 格式转换 / 合并 / 音频 / 图片 / PDF",
     "CompanyName": "TinyTools",
     "FileDescription": "FrameToolbox 本地工具箱",
-    "FileVersion": "0.7.0",
+    "FileVersion": "0.7.1",
     "InternalName": "FrameToolbox",
     "LegalCopyright": "Copyright (C) 2026 TinyTools",
     "OriginalFilename": "FrameToolbox.exe",
     "ProductName": "FrameToolbox",
-    "ProductVersion": "0.7.0"
+    "ProductVersion": "0.7.1"
   },
   "VarFileInfo": {
     "Translation": {

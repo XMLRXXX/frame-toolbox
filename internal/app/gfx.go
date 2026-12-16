@@ -104,7 +104,7 @@ func (g *gfx) circle(cx, cy, r int32, fillColor uint32) {
 	old, _, _ := pSelectObject.Call(g.hdc, br)
 	pen, _, _ := pCreatePen.Call(psSolid, 1, uintptr(fillColor))
 	op, _, _ := pSelectObject.Call(g.hdc, pen)
-	pEllipse.Call(g.hdc, uintptr(g.px(cx-r)), uintptr(g.px(cy-r)), uintptr(g.px(cx+r)), uintptr(g.px(cy+r)))
+	pEllipse.Call(g.hdc, uintptr(g.px(cx-r)), uintptr(g.px(cy-r+g.oy)), uintptr(g.px(cx+r)), uintptr(g.px(cy+r+g.oy)))
 	pSelectObject.Call(g.hdc, op)
 	pDeleteObject.Call(pen)
 	pSelectObject.Call(g.hdc, old)
@@ -114,8 +114,8 @@ func (g *gfx) circle(cx, cy, r int32, fillColor uint32) {
 func (g *gfx) hline(x, y, w int32, c uint32) {
 	pen, _, _ := pCreatePen.Call(psSolid, uintptr(max32(1, g.px(1))), uintptr(c))
 	old, _, _ := pSelectObject.Call(g.hdc, pen)
-	pMoveToEx.Call(g.hdc, uintptr(g.px(x)), uintptr(g.px(y)), 0)
-	pLineTo.Call(g.hdc, uintptr(g.px(x+w)), uintptr(g.px(y)))
+	pMoveToEx.Call(g.hdc, uintptr(g.px(x)), uintptr(g.px(y+g.oy)), 0)
+	pLineTo.Call(g.hdc, uintptr(g.px(x+w)), uintptr(g.px(y+g.oy)))
 	pSelectObject.Call(g.hdc, old)
 	pDeleteObject.Call(pen)
 }
@@ -123,8 +123,8 @@ func (g *gfx) hline(x, y, w int32, c uint32) {
 func (g *gfx) vline(x, y, h int32, c uint32) {
 	pen, _, _ := pCreatePen.Call(psSolid, uintptr(max32(1, g.px(1))), uintptr(c))
 	old, _, _ := pSelectObject.Call(g.hdc, pen)
-	pMoveToEx.Call(g.hdc, uintptr(g.px(x)), uintptr(g.px(y)), 0)
-	pLineTo.Call(g.hdc, uintptr(g.px(x)), uintptr(g.px(y+h)))
+	pMoveToEx.Call(g.hdc, uintptr(g.px(x)), uintptr(g.px(y+g.oy)), 0)
+	pLineTo.Call(g.hdc, uintptr(g.px(x)), uintptr(g.px(y+h+g.oy)))
 	pSelectObject.Call(g.hdc, old)
 	pDeleteObject.Call(pen)
 }

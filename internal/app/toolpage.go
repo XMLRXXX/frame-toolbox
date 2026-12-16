@@ -952,7 +952,7 @@ func (a *App) toolListScroll(y, delta int32) bool {
 	if maxScroll <= 0 {
 		return true
 	}
-	st.fs += delta * 2
+	st.fs -= delta * 2
 	if st.fs < 0 {
 		st.fs = 0
 	}
