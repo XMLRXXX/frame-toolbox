@@ -299,18 +299,67 @@ func (a *App) onDrop(hdrop uintptr) {
 			a.showToast("任务进行中，先取消再换文件")
 			return
 		}
+		// 批量工具：拖入文件夹时自动收集第一层里支持的文件；单文件工具明确提示不支持
 		var good []string
+		dirsUsed, dirFiles, truncated := 0, 0, 0
+		skipped, skippedDirs := 0, 0
 		for _, p := range all {
+			fi, err := os.Stat(p)
+			if err == nil && fi.IsDir() {
+				if !sp.multi {
+					skipped++
+					skippedDirs++
+					continue
+				}
+				if maxFolderAdd-dirFiles <= 0 {
+					truncated++
+					continue
+				}
+				files, trunc := collectDirFiles(p, sp.accept, maxFolderAdd-dirFiles)
+				if len(files) == 0 {
+					skipped++
+					skippedDirs++
+					continue
+				}
+				good = append(good, files...)
+				dirsUsed++
+				dirFiles += len(files)
+				if trunc {
+					truncated++
+				}
+				continue
+			}
 			if acceptMatch(sp.accept, p) {
 				good = append(good, p)
+			} else {
+				skipped++
 			}
 		}
 		if len(good) == 0 {
-			a.showToast("文件类型不符：需要" + acceptInfo(sp.accept).title[2:])
+			if skippedDirs > 0 && !sp.multi {
+				title := st.id
+				if d := toolByID(st.id); d != nil {
+					title = d.title
+				}
+				a.showToast("「" + title + "」一次只处理 1 个文件，不支持拖入文件夹")
+			} else if skippedDirs > 0 && sp.multi {
+				a.showToast("文件夹里没有这个工具支持的文件：需要" + acceptInfo(sp.accept).title[2:])
+			} else {
+				a.showToast("文件类型不符：需要" + acceptInfo(sp.accept).title[2:])
+			}
 			return
 		}
-		if len(good) != len(all) {
-			a.showToast(fmt.Sprintf("已忽略 %d 个不支持的文件夹或文件", len(all)-len(good)))
+		switch {
+		case truncated > 0:
+			a.showToast(fmt.Sprintf("文件夹里文件较多，已取前 %d 个支持的文件", maxFolderAdd))
+		case dirsUsed > 0:
+			msg := fmt.Sprintf("已从 %d 个文件夹添加 %d 个文件", dirsUsed, dirFiles)
+			if skipped > 0 {
+				msg += fmt.Sprintf("，忽略 %d 个不支持的项", skipped)
+			}
+			a.showToast(msg)
+		case skipped > 0:
+			a.showToast(fmt.Sprintf("已忽略 %d 个不支持的文件夹或文件", skipped))
 		}
 		a.setToolFiles(good, len(st.files) > 0)
 		return
@@ -332,6 +381,38 @@ func (a *App) onDrop(hdrop uintptr) {
 	}
 	a.addToQueue(paths)
 	a.openVideo(paths[0])
+}
+
+const maxFolderAdd = 300
+
+// collectDirFiles 取文件夹第一层里符合当前工具类型的文件，按文件名顺序返回。
+// 跳过子文件夹、隐藏文件和 Office 临时文件；超过 limit 时截断并返回 truncated=true。
+func collectDirFiles(dir, accept string, limit int) (files []string, truncated bool) {
+	if limit <= 0 {
+		return nil, true
+	}
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, false
+	}
+	for _, e := range ents {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "~$") {
+			continue
+		}
+		p := filepath.Join(dir, name)
+		if !acceptMatch(accept, p) {
+			continue
+		}
+		if len(files) >= limit {
+			return files, true
+		}
+		files = append(files, p)
+	}
+	return files, false
 }
 
 func isVideo(p string) bool {

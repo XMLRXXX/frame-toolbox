@@ -70,6 +70,13 @@ var (
 	pSHBrowseFolder  = shell32.NewProc("SHBrowseForFolderW")
 	pSHGetPathFromID = shell32.NewProc("SHGetPathFromIDListW")
 
+	pOpenClipboard    = user32.NewProc("OpenClipboard")
+	pCloseClipboard   = user32.NewProc("CloseClipboard")
+	pGetClipboardData = user32.NewProc("GetClipboardData")
+	pGlobalLock       = kernel32.NewProc("GlobalLock")
+	pGlobalUnlock     = kernel32.NewProc("GlobalUnlock")
+	pGlobalSize       = kernel32.NewProc("GlobalSize")
+
 	pCreateMutexW    = kernel32.NewProc("CreateMutexW")
 	pGetModuleHandle = kernel32.NewProc("GetModuleHandleW")
 	pMsgWait         = kernel32.NewProc("MsgWaitForMultipleObjects")
@@ -106,12 +113,12 @@ var (
 	pCoInitializeEx   = ole32.NewProc("CoInitializeEx")
 
 	// 选文件夹对话框（SHBrowseForFolder）建好后补上最大化按钮用
-	pEnumWindows         = user32.NewProc("EnumWindows")
-	pGetWindowThreadPid  = user32.NewProc("GetWindowThreadProcessId")
-	pGetClassNameW       = user32.NewProc("GetClassNameW")
-	pIsWindowVisible     = user32.NewProc("IsWindowVisible")
-	pGetWindowLongPtrW   = user32.NewProc("GetWindowLongPtrW")
-	pSetWindowLongPtrW   = user32.NewProc("SetWindowLongPtrW")
+	pEnumWindows        = user32.NewProc("EnumWindows")
+	pGetWindowThreadPid = user32.NewProc("GetWindowThreadProcessId")
+	pGetClassNameW      = user32.NewProc("GetClassNameW")
+	pIsWindowVisible    = user32.NewProc("IsWindowVisible")
+	pGetWindowLongPtrW  = user32.NewProc("GetWindowLongPtrW")
+	pSetWindowLongPtrW  = user32.NewProc("SetWindowLongPtrW")
 )
 
 const (
@@ -175,17 +182,18 @@ const (
 	idYes         = 6
 	idNo          = 7
 
-	vkLeft  = 0x25
-	vkRight = 0x27
-	vkHome  = 0x24
-	vkEnd   = 0x23
-	vkShift = 0x10
+	vkLeft    = 0x25
+	vkRight   = 0x27
+	vkHome    = 0x24
+	vkEnd     = 0x23
+	vkShift   = 0x10
 	vkLButton = 0x01
-	vkCtrl  = 0x11
-	vkC     = 0x43
-	vkEsc   = 0x1B
-	vkDel   = 0x2E
-	vkBack  = 0x08
+	vkCtrl    = 0x11
+	vkC       = 0x43
+	vkEsc     = 0x1B
+	vkDel     = 0x2E
+	vkBack    = 0x08
+	vkReturn  = 0x0D
 
 	halftone   = 4
 	srccopy    = 0x00CC0020
@@ -315,14 +323,14 @@ type openFileName struct {
 }
 
 type browseInfo struct {
-	Owner        uintptr
-	Root         uintptr
-	DisplayName  *uint16
-	Title        *uint16
-	Flags        uint32
-	Callback     uintptr
-	Param        uintptr
-	Image        int32
+	Owner       uintptr
+	Root        uintptr
+	DisplayName *uint16
+	Title       *uint16
+	Flags       uint32
+	Callback    uintptr
+	Param       uintptr
+	Image       int32
 }
 
 func utf16p(s string) *uint16 {
@@ -360,6 +368,37 @@ func revealPath(p string) {
 	pShellExecuteW.Call(0, uintptr(unsafe.Pointer(utf16p("open"))),
 		uintptr(unsafe.Pointer(utf16p("explorer.exe"))),
 		uintptr(unsafe.Pointer(utf16p("/select,"+p))), 0, swShow)
+}
+
+const cfUnicodeText = 13
+
+// clipboardText 读剪贴板里的纯文本；剪贴板打不开或没有文本时返回空串
+func clipboardText() string {
+	r, _, _ := pOpenClipboard.Call(0)
+	if r == 0 {
+		return ""
+	}
+	defer pCloseClipboard.Call()
+	h, _, _ := pGetClipboardData.Call(cfUnicodeText)
+	if h == 0 {
+		return ""
+	}
+	p, _, _ := pGlobalLock.Call(h)
+	if p == 0 {
+		return ""
+	}
+	defer pGlobalUnlock.Call(h)
+	// 按实际分配大小取，最多看 32K 个 UTF-16 单元
+	n, _, _ := pGlobalSize.Call(h)
+	units := int(n / 2)
+	if units <= 0 {
+		return ""
+	}
+	if units > 1<<15 {
+		units = 1 << 15
+	}
+	buf := unsafe.Slice((*uint16)(unsafe.Pointer(p)), units)
+	return syscall.UTF16ToString(buf)
 }
 
 // lbuttonDown 左键是否还按着（用来兜住「按下去没松手」的假按下状态）

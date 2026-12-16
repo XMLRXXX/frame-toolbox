@@ -346,10 +346,18 @@ func (a *App) onKey(vk int32) {
 				pInvalidateRect.Call(a.hwnd, 0, 0)
 			}
 			return
-		case vkEsc:
+		case vkEsc, vkReturn:
 			a.focus = ""
 			pInvalidateRect.Call(a.hwnd, 0, 0)
 			return
+		case 0x56: // Ctrl+V：把剪贴板文字按当前字段规则粘进来
+			// 数字字段里直接收到 V 也当粘贴处理（兼容不更新修饰键状态的键盘注入方式）
+			if ctrlDown() || a.toolTextNumeric(k) {
+				if txt := clipboardText(); txt != "" {
+					a.toolTextAdd(k, txt)
+				}
+				return
+			}
 		}
 		return
 	}

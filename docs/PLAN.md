@@ -116,6 +116,7 @@ internal/ffmpeg/bin/        内置 ffmpeg.exe（不进仓库，编译前 tools/f
 | 0.3.0 | 图片 2 个：图片压缩、HEIC 转换（先实测内置 ffmpeg 能否解） |
 | 0.4.0 | 文档 3 个：图片转 PDF → PDF 转图片（打 poppler）→ PDF 页面管理（pdfcpu） |
 | 0.5.0 | 完善：真实 HEIC 样张实测并修正、图片压缩文案、开始按钮禁用态、第三方许可说明 |
+| 0.6.0 | 完善：批量工具整夹拖入自动收集、参数框一键清空 / Ctrl+V 粘贴 / Enter 收起、完成态「打开文件」、拖入文件去重 |
 
 每批：vm 编译 → Windows 实机逐项验证 → FileBatchUpload → 本地下载验 sha256 与版本号 → 安装 `D:\DOUBAO  DW\FrameToolbox.exe` → git commit/tag/gh release → 清理测试现场。
 

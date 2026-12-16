@@ -180,8 +180,16 @@ func (a *App) drawToolDrop(g *gfx, sp *toolSpec, body rect) {
 	g.fill(cx-3, cy-73, 6, 26, colAccent)
 	g.fill(cx-13, cy-63, 26, 6, colAccent)
 
-	g.text("点击或拖拽文件到此处", body.Left, cy-16, body.w(), 28, 18, 700, colText, 1)
-	g.text(d.label, body.Left+20, cy+18, body.w()-40, 22, 12, 500, colMuted, 1)
+	dropMain := "点击或拖拽文件到此处"
+	if sp.multi {
+		dropMain = "点击、拖拽文件或文件夹到此处"
+	}
+	g.text(dropMain, body.Left, cy-16, body.w(), 28, 18, 700, colText, 1)
+	dropSub := d.label
+	if sp.multi {
+		dropSub = d.label + "；文件夹会自动收集第一层里支持的文件"
+	}
+	g.text(dropSub, body.Left+20, cy+18, body.w()-40, 22, 12, 500, colMuted, 1)
 
 	btn := rect{cx - 70, cy + 56, cx + 70, cy + 56 + 42}
 	a.addHit("t:pick", btn, 1)
@@ -402,9 +410,32 @@ func (a *App) drawToolParams(g *gfx, st *toolState, sp *toolSpec, card rect) {
 		if a.focus == "t:"+td.key && int64(nowMs()/500)%2 == 0 {
 			txt += "|"
 		}
-		g.text(txt, in.Left+11, in.Top, in.w()-22, in.h(), 13, 500, colText, 0)
+		tw := in.w() - 22
+		if val != "" {
+			tw = in.w() - 44
+		}
+		g.text(txt, in.Left+11, in.Top, tw, in.h(), 13, 500, colText, 0)
 		if val == "" {
 			g.text(td.ph, in.Left+11, in.Top, in.w()-22, in.h(), 12, 500, 0x00544a3f, 0)
+		}
+		if val != "" {
+			// 右侧小 ✕：点一下清空当前字段，方便重填
+			cid := "t:clr:" + td.key
+			cr := rect{in.Right - 28, in.Top + 5, in.Right - 6, in.Bottom - 5}
+			a.addHit(cid, cr, 3)
+			cbg := uint32(0)
+			ctc := uint32(colHint)
+			if a.hover == cid {
+				cbg = colBtnBg
+				ctc = colAccent
+			}
+			if a.press == cid {
+				cbg = 0x00312218
+			}
+			if cbg != 0 {
+				g.roundRect(cr.Left, cr.Top, cr.w(), cr.h(), smallRad, cbg, 0, 0)
+			}
+			g.text("✕", cr.Left, cr.Top, cr.w(), cr.h(), 11, 600, ctc, 1)
 		}
 		y += inputH + 16
 	}
@@ -462,7 +493,10 @@ func (a *App) drawToolFoot(g *gfx, st *toolState, sp *toolSpec, foot rect, tr to
 	case st.running:
 		btns = []bdef{{"t:cancel", "取消", "danger"}}
 	case st.done:
-		btns = []bdef{{"t:open", "打开所在位置", "ghost"}, {"t:again", "再做一个", "ghost"}}
+		if st.outFile != "" {
+			btns = append(btns, bdef{"t:openfile", "打开文件", "ghost"})
+		}
+		btns = append(btns, bdef{"t:open", "打开所在位置", "ghost"}, bdef{"t:again", "再做一个", "ghost"})
 	default:
 		kind := "primary"
 		if len(st.files) == 0 {
@@ -646,7 +680,6 @@ func (a *App) openTool(id string) {
 	a.focus = ""
 	a.drag = ""
 	a.scroll = 0
-	a.cat = a.cat
 	pInvalidateRect.Call(a.hwnd, 0, 0)
 }
 
@@ -683,7 +716,16 @@ func (a *App) setToolFiles(paths []string, appendMode bool) {
 			}
 		}
 	} else {
-		st.files = append([]string{}, paths...)
+		seen := map[string]bool{}
+		uniq := make([]string, 0, len(paths))
+		for _, p := range paths {
+			k := strings.ToLower(p)
+			if !seen[k] {
+				seen[k] = true
+				uniq = append(uniq, p)
+			}
+		}
+		st.files = uniq
 		st.fs = 0
 	}
 	st.done = false
@@ -778,12 +820,27 @@ func (a *App) toolClick(id string) {
 		st.done = false
 		st.errMsg = ""
 		pInvalidateRect.Call(a.hwnd, 0, 0)
+	case strings.HasPrefix(id, "t:clr:"):
+		if st.running {
+			return
+		}
+		key := id[6:]
+		st.texts[key] = ""
+		st.done = false
+		st.errMsg = ""
+		a.focus = "t:" + key
+		pSetFocus.Call(a.hwnd)
+		pInvalidateRect.Call(a.hwnd, 0, 0)
 	case id == "t:start":
 		a.startTool()
 	case id == "t:cancel":
 		a.cancelTool()
 	case id == "t:again":
 		a.againTool()
+	case id == "t:openfile":
+		if st.outFile != "" {
+			openPath(st.outFile)
+		}
 	case id == "t:open":
 		if st.outFile != "" {
 			revealPath(st.outFile)
@@ -867,8 +924,31 @@ func (a *App) toolFocusKey() string {
 	return ""
 }
 
-// toolChar 工具页文本框输入
+// toolTextNumeric 当前聚焦的文本框是否只收数字类字符
+func (a *App) toolTextNumeric(key string) bool {
+	st := a.ts
+	if st == nil {
+		return false
+	}
+	sp := specOf(st.id)
+	if sp == nil {
+		return false
+	}
+	for _, td := range sp.texts {
+		if td.key == key {
+			return td.numeric
+		}
+	}
+	return false
+}
+
+// toolChar 工具页文本框输入单个字符
 func (a *App) toolChar(key string, r rune) {
+	a.toolTextAdd(key, string(r))
+}
+
+// toolTextAdd 往工具页文本框追加一段文字：逐字过滤，中文标点自动转半角，超长或非法字符直接跳过
+func (a *App) toolTextAdd(key, raw string) {
 	st := a.ts
 	if st == nil {
 		return
@@ -883,35 +963,38 @@ func (a *App) toolChar(key string, r rune) {
 			found, numeric = true, td.numeric
 		}
 	}
-	if !found || r < 32 || r == 127 {
+	if !found || raw == "" {
 		return
 	}
-	s := string(r)
-	if numeric {
-		switch r {
-		case '：':
-			s = ":"
-		case '。':
-			s = "."
-		case '，', '、':
-			s = ","
+	cur := st.texts[key]
+	changed := false
+	for _, r := range raw {
+		if r < 32 || r == 127 {
+			continue
 		}
-		ok := true
-		for _, c := range s {
-			if (c >= '0' && c <= '9') || c == ':' || c == '.' || c == ',' || c == '-' || c == ' ' {
+		if numeric {
+			switch r {
+			case '：':
+				r = ':'
+			case '。':
+				r = '.'
+			case '，', '、':
+				r = ','
+			}
+			if !((r >= '0' && r <= '9') || r == ':' || r == '.' || r == ',' || r == '-' || r == ' ') {
 				continue
 			}
-			ok = false
+		}
+		if len([]rune(cur)) >= 32 {
 			break
 		}
-		if !ok {
-			return
-		}
+		cur += string(r)
+		changed = true
 	}
-	if len([]rune(st.texts[key])) >= 32 {
+	if !changed {
 		return
 	}
-	st.texts[key] += s
+	st.texts[key] = cur
 	st.done = false
 	st.errMsg = ""
 	pInvalidateRect.Call(a.hwnd, 0, 0)
