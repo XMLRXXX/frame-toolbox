@@ -1,15 +1,55 @@
-# FrameToolbox 本地工具箱
+<div align="center">
+  <img src="build/icon.png" width="112" alt="FrameToolbox 图标">
+  <h1>FrameToolbox 本地工具箱</h1>
+  <p>抽帧、裁剪、压缩、格式转换、合并、音频、图片、PDF —— 14 个本地媒体工具，收进一个 Windows 单文件 exe。</p>
+  <p>
+    <a href="https://github.com/XMLRXXX/frame-toolbox/releases/latest"><img src="https://img.shields.io/github/v/release/XMLRXXX/frame-toolbox?label=release" alt="release"></a>
+    <a href="https://github.com/XMLRXXX/frame-toolbox/releases"><img src="https://img.shields.io/github/downloads/XMLRXXX/frame-toolbox/total?label=downloads" alt="downloads"></a>
+    <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6" alt="platform">
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/XMLRXXX/frame-toolbox?label=license" alt="license"></a>
+    <img src="https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white" alt="Go 1.23">
+  </p>
+  <p><a href="https://github.com/XMLRXXX/frame-toolbox/releases/latest"><b>下载最新版（GitHub Releases）</b></a></p>
+</div>
 
-TinyTools 出品的 Windows 单文件本地媒体工具箱：抽帧、裁剪、压缩、格式转换、合并、音频、图片、PDF 都在这一个 exe 里，内置 ffmpeg，不装运行库、不装浏览器内核、不联网。
+> **TinyTools 系列**：[FrameToolbox 本地工具箱](https://github.com/XMLRXXX/frame-toolbox) · [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) · [ChatClean 对话清洗](https://github.com/XMLRXXX/chat-clean) · [PhoneRemote 手机遥控](https://github.com/XMLRXXX/phone-remote) · [旧版存档](https://github.com/XMLRXXX/XMLRXXX)
 
-从 [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) v1.11.1 拆出的独立仓库；两仓库独立发版，FrameGrab 的抽帧功能保持原样（1.11.2 仅更换图标），本仓库版本号从 0.1.0 起。
+| 首页：14 个工具一览 | 工具页：拖入文件、选参数、开始处理 |
+| :---: | :---: |
+| <img src="docs/screenshot-home.png" width="420" alt="FrameToolbox 首页"> | <img src="docs/screenshot-tool.png" width="420" alt="FrameToolbox 视频裁剪页"> |
 
-> 状态：**0.6.1** 已发布（14 个工具全开），完整方案见 [docs/PLAN.md](docs/PLAN.md)。
+Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.6.1**，14 个工具全开；完整方案见 [docs/PLAN.md](docs/PLAN.md)。
 
-> 同系列：[FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) · [ChatClean 对话清洗](https://github.com/XMLRXXX/chat-clean) · [PhoneRemote 手机遥控](https://github.com/XMLRXXX/phone-remote)
+## 能做什么
 
-[![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6)](https://github.com/XMLRXXX/frame-toolbox/releases/latest)
-[![license](https://img.shields.io/github/license/XMLRXXX/frame-toolbox?label=license)](LICENSE)
+| 分类 | 工具 | 说明 |
+|---|---|---|
+| 视频 · 5 | 视频抽帧 | 保留 FrameGrab 原界面：逐帧预览、按秒 / 按帧 / 指定时间批量抽帧、队列与 ZIP 导出 |
+| | 视频裁剪 | 起止时间裁剪；无损复制或精确重编码（libx264 CRF 18） |
+| | 视频压缩 | 画质档 高 / 中 / 小（CRF 20 / 24 / 28），分辨率 原画 / 1080p / 720p / 480p |
+| | 视频格式转换 | MP4 / MKV / MOV / TS / WebM 互转 |
+| | 视频合并 | 多段按顺序拼接；规格一致时无损 concat，不一致自动统一重编码 |
+| 音频 · 4 | 音频提取 | 从视频 / 音频取音轨：原样复制或转 WAV / MP3 / FLAC |
+| | 视频转 MP3 | 128 / 192 / 320 kbps |
+| | 音频合并 | 多段首尾相接；输出 MP3 / FLAC / WAV |
+| | 音频格式转换 | MP3 / FLAC / WAV / M4A / OGG 互转，可选码率 |
+| 图片 · 2 | 图片压缩 | 批量 JPG / PNG / WebP，质量 40–95，可转 JPG / WebP 或保持原格式 |
+| | HEIC 转换 | 苹果 HEIC / HEIF 照片批量转 JPG / PNG |
+| 文档 · 3 | 图片转 PDF | 多图合成 PDF，A4 居中留白或原始尺寸 |
+| | PDF 转图片 | 页范围导出，150 / 200 / 300 DPI，PNG / JPG |
+| | PDF 页面管理 | 合并 PDF（可混入图片）、拆出指定页、删除指定页 |
+
+已明确不做：GIF 动图、视频去水印 / 加水印 / 播放器、音频编辑、证件照、图片编辑 / 水印 / 去水印、NCM、视频解析。
+
+## 安装与使用
+
+1. 到 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases/latest) 下载最新版 `FrameToolbox-<版本>.exe`（如 `FrameToolbox-0.6.1.exe`）
+2. 双击就能用；支持把文件或文件夹直接拖进窗口
+3. 在首页选工具 → 拖入文件 → 改参数 → 点「开始处理」
+
+没买代码签名证书，Windows 可能提示「未知发布者」。从浏览器下载的 exe 如果被 SmartScreen 拦住，右键 → 属性 → 勾「解除锁定」→ 确定。
+
+真出问题看日志：`%LOCALAPPDATA%\TinyTools\FrameToolbox\run.log`。
 
 ## 组成与引用
 
@@ -18,41 +58,59 @@ TinyTools 出品的 Windows 单文件本地媒体工具箱：抽帧、裁剪、�
 - **引用的其他同系列代码**：无。本仓库不引用 ChatClean / PhoneRemote 的代码，仅 README 互链。
 - **第三方组件**：FFmpeg 7.1（GPLv3，内嵌 exe，首次使用释放）、Poppler 26.09（GPL v2/v3，仅 PDF 转图片）、pdfcpu v0.9.1（Apache-2.0）、Go 依赖 `golang.org/x/image`、`golang.org/x/text`、`go-runewidth` 等。完整许可见 [THIRDPARTY.md](THIRDPARTY.md)。
 
-## 工具
+## 数据与日志
 
-| 分类 | 工具 |
-|---|---|
-| 视频 | 视频抽帧（原 FrameGrab 界面）、视频裁剪、视频压缩、视频格式转换、视频合并 |
-| 音频 | 音频提取、视频转 MP3、音频合并、音频格式转换 |
-| 图片 | 图片压缩、HEIC 转换 |
-| 文档 | 图片转 PDF、PDF 转图片、PDF 页面管理 |
+- 日志：`%LOCALAPPDATA%\TinyTools\FrameToolbox\run.log`
+- 内置 FFmpeg 首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\ffmpeg-7.1.exe`
+- 内置 Poppler（PDF 转图片）首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\poppler-26.09\`
+
+## 目录结构
+
+```
+cmd/frametoolbox/       入口（窗口、命令行参数、--shot 截图自检）
+internal/app/           首页、工具页、任务队列、Win32 窗口与 GDI 绘制
+internal/ffmpeg/        内嵌 FFmpeg 的释放、进度解析与各工具参数
+internal/doc/           图片转 PDF、PDF 转图片（Poppler）、PDF 页面管理（pdfcpu）
+build/                  app.manifest、icon.ico/png、versioninfo.json
+docs/                   截图、方案
+tools/                  构建前拉取 FFmpeg / Poppler 的脚本（二进制不进仓库）
+licenses/               第三方许可证原文
+```
 
 ## 构建
 
 ```bash
-# 1. 拉内置 ffmpeg 放进 internal/ffmpeg/bin/（87MB，不进仓库）
-tools/fetch-ffmpeg.sh
+# 需要 Go 1.23+ 与 goversioninfo
+go install github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest
 
-# 2. 拉内置 PDF 渲染组件 poppler（约 21MB，不进仓库）
+# 1. 拉内置 FFmpeg（87MB，不进仓库）
+tools/fetch-ffmpeg.sh
+#    Windows 可用 PowerShell：
+#    powershell -ExecutionPolicy Bypass -File tools\fetch-ffmpeg.ps1
+
+# 2. 拉内置 PDF 渲染组件 Poppler（约 21MB，不进仓库）
 tools/fetch-poppler.sh
 
 # 3. 生成版本资源并编译（不要加 -s -w）
-goversioninfo -64 -o cmd/frametoolbox/rsrc_windows_amd64.syso -icon build/icon.ico -manifest build/app.manifest build/versioninfo.json
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -X main.version=$(cat VERSION)" -o FrameToolbox.exe ./cmd/frametoolbox
+goversioninfo -64 -o cmd/frametoolbox/rsrc_windows_amd64.syso \
+  -icon build/icon.ico -manifest build/app.manifest build/versioninfo.json
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
+  go build -trimpath -ldflags "-H=windowsgui -X main.version=$(cat VERSION)" \
+  -o FrameToolbox.exe ./cmd/frametoolbox
 ```
 
-Windows 本机可直接跑 `build.bat`。
+Windows 本机也可直接运行 `build.bat`。**不要加 `-s -w`**：剥掉符号表的 Go 程序容易被国产杀软按「代码混淆器 / 加壳」误报。
 
-## 数据与日志
-
-- 日志：`%LOCALAPPDATA%\TinyTools\FrameToolbox\run.log`
-- 内置 ffmpeg 首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\ffmpeg-7.1.exe`
-- 内置 poppler（PDF 转图片）首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\poppler-26.09\`
+测试：`go test ./internal/ffmpeg ./internal/doc`。
 
 ## 命令行
 
-沿用 FrameGrab 的三个子命令，`FrameToolbox.exe --probe / --frame / --zip`（详见原仓库 README）。
+沿用 FrameGrab 的三个子命令：`FrameToolbox.exe --probe / --frame / --zip`（详见 [FrameGrab README](https://github.com/XMLRXXX/frame-grab#命令行)）。
 
-## 第三方组件与许可
+## 参与贡献
 
-内置的 FFmpeg、Poppler（PDF 转图片）、pdfcpu 等组件的许可说明见 [THIRDPARTY.md](THIRDPARTY.md)。
+欢迎提 Issue 或 PR，提交前请看 [CONTRIBUTING.md](CONTRIBUTING.md)；遇到安全问题请按 [SECURITY.md](SECURITY.md) 私下反馈。每个版本改了什么见 [CHANGELOG.md](CHANGELOG.md)，历史版本在 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases)。
+
+## License
+
+本仓库代码 [MIT](LICENSE)。内置的 FFmpeg、Poppler、pdfcpu 等第三方组件按各自许可证分发，详见 [THIRDPARTY.md](THIRDPARTY.md)。

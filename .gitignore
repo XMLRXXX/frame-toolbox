@@ -1,5 +1,7 @@
 .DS_Store
+Thumbs.db
 *.exe
+*.syso
 /test
 *-test
 
@@ -9,3 +11,5 @@ bin/ffmpeg.exe
 # 编译产物
 out/
 *.zip
+# 内嵌 poppler 运行时包（约 21MB），由 tools/fetch-poppler.sh 生成
+internal/pdfbin/bin/
