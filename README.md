@@ -81,6 +81,13 @@ Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览
 
 欢迎提 Issue 或 PR，提交前请看 [CONTRIBUTING.md](CONTRIBUTING.md)；遇到安全问题请按 [SECURITY.md](SECURITY.md) 私下反馈。每个版本改了什么见 [CHANGELOG.md](CHANGELOG.md)，历史版本在 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases)。
 
+## 免责声明
+
+- 本项目为个人开发的开源工具，与 FFmpeg、Poppler、pdfcpu 等第三方项目无隶属或官方关联。
+- 软件按「现状」提供，不保证处理结果完全准确、画质无损或兼容所有文件；批量转换 / 裁剪 / 压缩 / 删除前请自行备份原始文件。
+- 内置或调用的第三方组件按其各自许可证分发，使用前请阅读对应条款。
+- 因使用或无法使用本工具造成的数据丢失、输出异常或其他损失，作者不承担责任；请勿用于处理来源不明或无权处理的文件。
+
 ## License
 
 本仓库代码 [MIT](LICENSE)。内置的 FFmpeg、Poppler、pdfcpu 等第三方组件按各自许可证分发，详见 [THIRDPARTY.md](THIRDPARTY.md)。
