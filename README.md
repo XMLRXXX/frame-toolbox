@@ -13,14 +13,14 @@
   <p><a href="https://github.com/XMLRXXX/frame-toolbox/releases/latest"><b>下载最新版（GitHub Releases）</b></a></p>
 </div>
 
-> **TinyTools 系列**：[MusicSorter 歌单整理](https://github.com/XMLRXXX/music-playlist-sorter) · [FrameToolbox 本地工具箱](https://github.com/XMLRXXX/frame-toolbox) · [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) · [ChatClean 对话清洗](https://github.com/XMLRXXX/chat-clean) · [PhoneRemote 手机遥控](https://github.com/XMLRXXX/phone-remote) · [旧版存档](https://github.com/XMLRXXX/XMLRXXX)
+> **TinyTools 系列**：[MusicSorter 歌单整理（桌面 / 安卓）](https://github.com/XMLRXXX/music-playlist-sorter) · [FrameToolbox 本地工具箱](https://github.com/XMLRXXX/frame-toolbox) · [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) · [ChatClean 对话清洗](https://github.com/XMLRXXX/chat-clean) · [PhoneRemote 手机遥控](https://github.com/XMLRXXX/phone-remote) · [旧版存档](https://github.com/XMLRXXX/XMLRXXX)
 
 <p align="center">
   <img src="docs/screenshot-home.png" width="420" alt="FrameToolbox 首页">
   <img src="docs/screenshot-tool.png" width="420" alt="FrameToolbox 视频裁剪页">
 </p>
 
-Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.7.2**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览。
+Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.7.4**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览。
 
 ## 能做什么
 
@@ -30,7 +30,7 @@ Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览
 | | 视频裁剪 | 起止时间裁剪；无损复制或精确重编码（libx264 CRF 18）；支持画面预览、起止双滑块、关键帧刻度、逐帧微调 |
 | | 视频压缩 | 画质档 高 / 中 / 小（CRF 20 / 24 / 28），分辨率 原画 / 1080p / 720p / 480p；压缩前可看画面与输出尺寸 |
 | | 视频格式转换 | MP4 / MKV / MOV / TS / WebM 互转；带画面预览与编码信息 |
-| | 视频合并 | 多段按顺序拼接；规格一致时无损 concat，不一致自动统一重编码（多段缩略图预览计划在 0.7.3） |
+| | 视频合并 | 多段按顺序拼接；规格一致时无损 concat，不一致自动统一重编码 |
 | 音频 · 4 | 音频提取 | 从视频 / 音频取音轨：原样复制或转 WAV / MP3 / FLAC；视频源可预览画面，纯音频显示占位提示 |
 | | 视频转 MP3 | 128 / 192 / 320 kbps；视频源可预览画面 |
 | | 音频合并 | 多段首尾相接；输出 MP3 / FLAC / WAV |
@@ -55,20 +55,13 @@ Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览
 
 ## 安装与使用
 
-1. 到 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases/latest) 下载最新版 `FrameToolbox-<版本>.exe`（如 `FrameToolbox-0.7.2.exe`）
+1. 到 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases/latest) 下载最新版 `FrameToolbox-<版本>.exe`（如 `FrameToolbox-0.7.4.exe`）
 2. 双击就能用；支持把文件或文件夹直接拖进窗口
 3. 在首页选工具 → 拖入文件 → 改参数 → 点「开始处理」
 
 没买代码签名证书，Windows 可能提示「未知发布者」。从浏览器下载的 exe 如果被 SmartScreen 拦住，右键 → 属性 → 勾「解除锁定」→ 确定。
 
 真出问题看日志：`%LOCALAPPDATA%\TinyTools\FrameToolbox\run.log`。
-
-## 组成与引用
-
-- **自身实现**：工具箱首页、通用工具页，以及 14 个工具中的 13 个（视频裁剪 / 压缩 / 格式转换 / 合并，音频 4 个，图片 2 个，文档 3 个）。
-- **引用 / 沿用自 FrameGrab**：本仓库从 [FrameGrab](https://github.com/XMLRXXX/frame-grab) v1.11.1 拆出；「视频抽帧」页及其抽帧逻辑、内置 FFmpeg 的释放与调用、窗口外壳与构建资源方式沿用自 FrameGrab。FrameGrab 仓库本身不受本仓库影响。
-- **引用的其他同系列代码**：无。本仓库不引用 ChatClean / PhoneRemote 的代码，仅 README 互链。
-- **第三方组件**：FFmpeg 7.1（GPLv3，内嵌 exe，首次使用释放）、Poppler 26.09（GPL v2/v3，仅 PDF 转图片）、pdfcpu v0.9.1（Apache-2.0）、Go 依赖 `golang.org/x/image`、`golang.org/x/text`、`go-runewidth` 等。完整许可见 [THIRDPARTY.md](THIRDPARTY.md)。
 
 ## 数据与日志
 
@@ -82,7 +75,7 @@ Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览
 
 ## 开发与构建
 
-自己编译、测试、项目结构与完整方案整理在 [docs/DEV.md](docs/DEV.md)（方案原文见 [docs/PLAN.md](docs/PLAN.md)）。
+自己编译、测试、项目结构、组成与引用与完整方案整理在 [docs/DEV.md](docs/DEV.md)（方案原文见 [docs/PLAN.md](docs/PLAN.md)）。
 
 ## 参与贡献
 

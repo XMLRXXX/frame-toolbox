@@ -41,3 +41,10 @@ Windows 本机也可直接运行 `build.bat`。**不要加 `-s -w`**：剥掉符
 
 测试：`go test ./internal/ffmpeg ./internal/doc`。
 
+## 组成与引用
+
+- **自身实现**：工具箱首页、通用工具页，以及 14 个工具中的 13 个（视频裁剪 / 压缩 / 格式转换 / 合并，音频 4 个，图片 2 个，文档 3 个）。
+- **引用 / 沿用自 FrameGrab**：本仓库从 [FrameGrab](https://github.com/XMLRXXX/frame-grab) v1.11.1 拆出；「视频抽帧」页及其抽帧逻辑、内置 FFmpeg 的释放与调用、窗口外壳与构建资源方式沿用自 FrameGrab。FrameGrab 仓库本身不受本仓库影响。
+- **引用的其他同系列代码**：无。本仓库不引用 ChatClean / PhoneRemote 的代码，仅 README 互链。
+- **第三方组件**：FFmpeg 7.1（GPLv3，内嵌 exe，首次使用释放）、Poppler 26.09（GPL v2/v3，仅 PDF 转图片）、pdfcpu v0.9.1（Apache-2.0）、Go 依赖 `golang.org/x/image`、`golang.org/x/text`、`go-runewidth` 等。完整许可见 [THIRDPARTY.md](../THIRDPARTY.md)。
+
