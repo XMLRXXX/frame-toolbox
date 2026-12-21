@@ -24,12 +24,12 @@ type toolRects struct {
 
 func (a *App) toolRects(L *layout) toolRects {
 	var t toolRects
-	t.back = rect{padX, 56, padX + 104, 56 + 30}
+	t.back = rect{padX, 78, padX + 104, 78 + 30}
 	rightW := int32(440)
 	if L.lw < 1240 {
 		rightW = 410
 	}
-	top := int32(100)
+	top := int32(118)
 	bottom := L.lh - 12
 	footH := int32(86)
 	cardsBottom := bottom - footH - 12
@@ -50,7 +50,7 @@ func (a *App) drawToolHead(g *gfx, L *layout, tr toolRects) {
 	r := tr.back
 	bg := uint32(colSurface2)
 	bord := uint32(colLine)
-	tc := uint32(0x00d8c8ba)
+	tc := uint32(colMuted2)
 	if a.hover == "gohome" {
 		bord = colAccent
 		tc = colAccent
@@ -69,9 +69,9 @@ func (a *App) drawToolHead(g *gfx, L *layout, tr toolRects) {
 		return
 	}
 	tx := tr.back.Right + 14
-	g.text(t.title, tx, 56, 200, 30, 17, 700, colText, 0)
+	g.text(t.title, tx, 78, 200, 30, 17, 700, colText, 0)
 	dx := tx + g.textW(t.title, 17, 700) + 14
-	g.text(t.desc, dx, 56, tr.foot.Right-dx, 30, 12, 500, colMuted, 0)
+	g.text(t.desc, dx, 78, tr.foot.Right-dx, 30, 12, 500, colMuted, 0)
 }
 
 /* ---------------- 工具页主体 ---------------- */
@@ -130,13 +130,13 @@ func (a *App) toolBtn(g *gfx, id, label string, r rect, kind string) {
 	var bg, bord, tc uint32
 	switch kind {
 	case "primary":
-		bg, bord, tc = colAccent, colAccent, colInk
+		bg, bord, tc = colAccentFill, colAccentFill, colOnAccent
 	case "danger":
 		bg, bord, tc = colBtnBg, colDanger, colDanger
 	case "off":
-		bg, bord, tc = colBtnBg, colLine, 0x00897a6c
+		bg, bord, tc = colBtnBg, colLine, colHint
 	default:
-		bg, bord, tc = colBtnBg, colLine, 0x00e3d3c7
+		bg, bord, tc = colBtnBg, colLine, colText
 	}
 	if a.hover == id && kind != "primary" && kind != "off" {
 		bord = colAccent
@@ -193,14 +193,14 @@ func (a *App) drawToolDrop(g *gfx, sp *toolSpec, body rect) {
 
 	btn := rect{cx - 70, cy + 56, cx + 70, cy + 56 + 42}
 	a.addHit("t:pick", btn, 1)
-	bg, bd := uint32(colAccent), uint32(colAccent)
+	bg, bd := uint32(colAccentFill), uint32(colAccentFill)
 	bg, bd = a.tone("t:pick", bg, bd)
 	dy := int32(0)
 	if a.press == "t:pick" {
 		dy = 1
 	}
 	g.roundRect(btn.Left, btn.Top, btn.w(), btn.h(), btnRad, bg, bd, 1)
-	g.text("选择文件", btn.Left, btn.Top+dy, btn.w(), btn.h(), 14, 700, colInk, 1)
+	g.text("选择文件", btn.Left, btn.Top+dy, btn.w(), btn.h(), 14, 700, colOnAccent, 1)
 }
 
 /* ---------------- 单文件卡片 ---------------- */
@@ -391,9 +391,9 @@ func (a *App) drawToolFileList(g *gfx, st *toolState, body rect) {
 			barH = 30
 		}
 		barY := body.Top + int32(float64(body.h()-barH)*float64(st.fs)/float64(maxScroll))
-		bc := uint32(0x003a2c20)
+		bc := uint32(colLine)
 		if a.hover == "t:list" || a.drag == "tlistbar" {
-			bc = 0x005c4630
+			bc = colActive
 		}
 		a.addHit("t:listbar", rect{body.Right - 10, barY, body.Right + 4, barY + barH}, 1)
 		g.roundRect(body.Right-6, barY, 6, barH, 3, bc, 0, 0)
@@ -406,9 +406,9 @@ func (a *App) miniBtn(g *gfx, id string, r rect, label string, enabled bool) {
 	}
 	bg := uint32(colSurface2)
 	bd := uint32(colLine)
-	tc := uint32(0x00c8b6a8)
+	tc := uint32(colMuted2)
 	if !enabled {
-		tc = 0x00564639
+		tc = colHint
 	} else {
 		if a.hover == id {
 			bd = colAccent
@@ -429,7 +429,7 @@ func (a *App) drawToolParams(g *gfx, st *toolState, sp *toolSpec, card rect) {
 	y := card.Top + 52
 
 	label := func(s string, yy int32) {
-		g.text(s, x0, yy, w, 18, 11, 700, 0x00ad9682, 0)
+		g.text(s, x0, yy, w, 18, 11, 700, colMuted, 0)
 	}
 
 	for _, o := range sp.opts {
@@ -476,7 +476,7 @@ func (a *App) drawToolParams(g *gfx, st *toolState, sp *toolSpec, card rect) {
 		}
 		g.text(txt, in.Left+11, in.Top, tw, in.h(), 13, 500, colText, 0)
 		if val == "" {
-			g.text(td.ph, in.Left+11, in.Top, in.w()-22, in.h(), 12, 500, 0x00544a3f, 0)
+			g.text(td.ph, in.Left+11, in.Top, in.w()-22, in.h(), 12, 500, colHint, 0)
 		}
 		if val != "" {
 			// 右侧小 ✕：点一下清空当前字段，方便重填
@@ -490,7 +490,7 @@ func (a *App) drawToolParams(g *gfx, st *toolState, sp *toolSpec, card rect) {
 				ctc = colAccent
 			}
 			if a.press == cid {
-				cbg = 0x00312218
+				cbg = colActive
 			}
 			if cbg != 0 {
 				g.roundRect(cr.Left, cr.Top, cr.w(), cr.h(), smallRad, cbg, 0, 0)
@@ -533,7 +533,7 @@ func (a *App) drawToolParams(g *gfx, st *toolState, sp *toolSpec, card rect) {
 		tr := rect{x0 + 8, y + 6, x0 + w - 8, y + 12}
 		a.sliderTrack = rect{tr.Left, tr.Top, tr.Right, tr.Bottom}
 		a.addHit("t:slider", rect{tr.Left - 10, tr.Top - 10, tr.Right + 10, tr.Bottom + 10}, 1)
-		g.roundRect(tr.Left, tr.Top, tr.w(), 6, 3, 0x0034201a, 0, 0)
+		g.roundRect(tr.Left, tr.Top, tr.w(), 6, 3, colLine, 0, 0)
 		f := float64(st.slider-sl.min) / float64(sl.max-sl.min)
 		if f < 0 {
 			f = 0
@@ -677,7 +677,7 @@ func (a *App) drawToolFoot(g *gfx, st *toolState, sp *toolSpec, foot rect, tr to
 		if pct > 100 {
 			pct = 100
 		}
-		g.roundRect(tx, l2y+4, barW, 7, 3, 0x0032241a, 0, 0)
+		g.roundRect(tx, l2y+4, barW, 7, 3, colLine, 0, 0)
 		pw := int32(float64(barW) * float64(pct) / 100)
 		if pw > 0 {
 			g.roundRect(tx, l2y+4, pw, 7, 3, colAccent, 0, 0)

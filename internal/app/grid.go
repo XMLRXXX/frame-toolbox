@@ -108,18 +108,18 @@ func (a *App) drawResults(g *gfx, L *layout) {
 		danger := acts[i].id == "clearall"
 		bg := uint32(colBtnBg)
 		bord := uint32(colLine)
-		tc := uint32(0x00d8c6b8)
+		tc := uint32(colMuted2)
 		if disabled {
-			tc = uint32(0x005a4e42)
+			tc = uint32(colHint)
 		} else if primary {
-			bg = colAccent
-			bord = colAccent
-			tc = colInk
+			bg = colAccentFill
+			bord = colAccentFill
+			tc = colOnAccent
 		} else if danger {
-			tc = 0x009b9bf1
-			bord = 0x0029223a
+			tc = colDanger
+			bord = colLine
 		} else if a.hover == acts[i].id {
-			bg = 0x002f2118
+			bg = colHover
 			tc = colText
 		}
 		if !disabled {
@@ -143,8 +143,8 @@ func (a *App) drawFrameGrid(g *gfx, x0, y0, w, h int32) {
 		return
 	}
 	if len(a.snap) == 0 {
-		g.text("还没有截取任何帧", x0, y0, w, h/2, 13, 500, 0x005c5045, 1)
-		g.text("用「截取此帧」或右侧的「批量添加帧」开始", x0, y0+24, w, h/2, 12, 500, 0x004a4038, 1)
+		g.text("还没有截取任何帧", x0, y0, w, h/2, 13, 500, colMuted, 1)
+		g.text("用「截取此帧」或右侧的「批量添加帧」开始", x0, y0+24, w, h/2, 12, 500, colHint, 1)
 		a.gridMax = 0
 		return
 	}
@@ -204,9 +204,9 @@ func (a *App) drawFrameGrid(g *gfx, x0, y0, w, h int32) {
 			barY = y0 + h - barH
 		}
 		a.addHit("gridbar", rect{x0 + w + 1, barY, x0 + w + 15, barY + barH}, 1)
-		barCol := uint32(0x003a2c20)
+		barCol := uint32(colLine)
 		if a.drag == "gridbar" || a.hover == "gridbar" {
-			barCol = 0x005c4630
+			barCol = colActive
 		}
 		g.roundRect(x0+w+4, barY, 6, barH, 3, barCol, 0, 0)
 	}
@@ -223,7 +223,7 @@ func (a *App) drawFrameCard(g *gfx, f *Frame, idx int, x, y, cw, ch int32) {
 	if f.Sel {
 		bord = uint32(colAccent)
 	} else if a.hover == id+"#i" {
-		bord = uint32(0x006e5533)
+		bord = uint32(colAccent)
 	}
 	g.roundRect(x, y, cw, ch+cardInfoH, 12, colCard, bord, 1)
 
@@ -256,10 +256,10 @@ func (a *App) drawFrameCard(g *gfx, f *Frame, idx int, x, y, cw, ch int32) {
 	// 悬停时右上角操作
 	if a.hover == id+"#i" {
 		btn1 := rect{x + cw - 34, y + 6, x + cw - 8, y + 32}
-		g.roundRect(btn1.Left, btn1.Top, btn1.w(), btn1.h(), 7, 0x001e1208, colLine, 1)
+		g.roundRect(btn1.Left, btn1.Top, btn1.w(), btn1.h(), 7, colSurface, colLine, 1)
 		g.text("↓", btn1.Left, btn1.Top, btn1.w(), btn1.h(), 12, 700, colText, 1)
 		btn2 := rect{x + 8, y + 6, x + 34, y + 32}
-		g.roundRect(btn2.Left, btn2.Top, btn2.w(), btn2.h(), 7, 0x001e1208, colLine, 1)
+		g.roundRect(btn2.Left, btn2.Top, btn2.w(), btn2.h(), 7, colSurface, colLine, 1)
 		g.text("⤓", btn2.Left, btn2.Top, btn2.w(), btn2.h(), 12, 700, colText, 1)
 	}
 
@@ -270,25 +270,25 @@ func (a *App) drawFrameCard(g *gfx, f *Frame, idx int, x, y, cw, ch int32) {
 		g.roundRect(cbx, cby, 16, 16, 4, colAccent, 0, 0)
 		g.text("✓", cbx, cby, 16, 16, 11, 700, colInk, 1)
 	} else {
-		g.roundRect(cbx, cby, 16, 16, 4, colCard, 0x00574739, 1)
+		g.roundRect(cbx, cby, 16, 16, 4, colCard, colLine, 1)
 	}
 
 	// 帧号
 	numTxt := "#" + strconv.Itoa(f.Num)
 	nw := g.textW(numTxt, 11, 700) + 12
-	g.roundRect(x+34, y+ch+9, nw, 16, 4, 0x002e2117, 0, 0)
-	g.text(numTxt, x+34, y+ch+9, nw, 16, 11, 700, 0x00fff38f, 1)
+	g.roundRect(x+34, y+ch+9, nw, 16, 4, colSurface2, 0, 0)
+	g.text(numTxt, x+34, y+ch+9, nw, 16, 11, 700, colAccent, 1)
 
 	// 时间：卡片够宽才写，不然会跟帧号打架
 	if cw >= 160 {
-		g.text(fmtTime(f.Time), x+cw-78, y+ch+9, 66, 16, 10, 500, 0x0098806f, 2)
+		g.text(fmtTime(f.Time), x+cw-78, y+ch+9, 66, 16, 10, 500, colHint, 2)
 	}
 }
 
 func (a *App) drawQueue(g *gfx, x0, y0, w, h int32) {
 	if len(a.queue) == 0 {
-		g.text("队列是空的", x0, y0, w, h/2, 13, 500, 0x005c5045, 1)
-		g.text("在选文件时多选几个视频，或者把多个视频拖进窗口", x0, y0+24, w, h/2, 12, 500, 0x004a4038, 1)
+		g.text("队列是空的", x0, y0, w, h/2, 13, 500, colMuted, 1)
+		g.text("在选文件时多选几个视频，或者把多个视频拖进窗口", x0, y0+24, w, h/2, 12, 500, colHint, 1)
 		return
 	}
 	y := y0
@@ -300,7 +300,7 @@ func (a *App) drawQueue(g *gfx, x0, y0, w, h int32) {
 		a.addHit(id, rect{x0, y, x0 + w, y + 46}, 0)
 		bord := uint32(colLine)
 		if q.State == "run" {
-			bord = 0x008c6a1a
+			bord = colWarn
 		}
 		g.roundRect(x0, y, w, 46, 10, colSurface2, bord, 1)
 		g.text(q.Name, x0+14, y, w-190, 46, 13, 600, colText, 0)

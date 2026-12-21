@@ -425,7 +425,8 @@ func Run(version string, args []string) {
 	a.hwnd = hwnd
 	mainWindow = hwnd
 
-	a.darkTitleBar()
+	currentThemeMode = a.loadThemeMode()
+	a.applyThemeRuntime(false)
 	pDragAcceptFiles.Call(hwnd, 1, 0, 0, 0)
 
 	a.scale = float64(dpiOf(hwnd)) / 96.0
@@ -609,6 +610,13 @@ func wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 			// 干脆把窗口下限卡到放得下为止，别让人拖出一块截断的界面
 			mm.PtMinTrackSize.X = a.s(1180)
 			mm.PtMinTrackSize.Y = a.s(860)
+		}
+		return 0
+	case wmSettingChange, wmDwmColorChanged:
+		if a != nil {
+			if msg == wmDwmColorChanged || uintptr(lParam) == 0 || wParam == 0 {
+				a.applyThemeRuntime(true)
+			}
 		}
 		return 0
 	case wmTimer:

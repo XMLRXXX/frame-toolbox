@@ -805,7 +805,7 @@ func (a *App) drawToolAudioPlaceholder(g *gfx, st *toolState, p *toolPreview, bo
 }
 
 func (a *App) drawToolPreviewStage(g *gfx, st *toolState, p *toolPreview, sp *toolSpec, stage rect) {
-	g.roundRect(stage.Left, stage.Top, stage.w(), stage.h(), 12, 0x000c0907, colLine, 1)
+	g.roundRect(stage.Left, stage.Top, stage.w(), stage.h(), 12, colBlack, colLine, 1)
 	box := rect{stage.Left + 3, stage.Top + 3, stage.Right - 3, stage.Bottom - 3}
 
 	if !p.hasVideo || p.info.Duration <= 0 {
@@ -842,8 +842,8 @@ func (a *App) drawToolPreviewStage(g *gfx, st *toolState, p *toolPreview, sp *to
 	label += " / " + pmDurShort(p.info.Duration)
 	tw := g.textW(label, 11, 500) + 22
 	bx, by := stage.Left+14, stage.Bottom-14-24
-	g.roundRect(bx, by, tw, 24, 12, 0x001a0f08, 0x0036271d, 1)
-	g.text(label, bx, by, tw, 24, 11, 500, 0x00e8dccf, 1)
+	g.roundRect(bx, by, tw, 24, 12, colBlack, colLine, 1)
+	g.text(label, bx, by, tw, 24, 11, 500, colWhite, 1)
 
 	// 左上：裁剪模式提示
 	if st.id == "trim" {
@@ -852,15 +852,15 @@ func (a *App) drawToolPreviewStage(g *gfx, st *toolState, p *toolPreview, sp *to
 			modeLabel = "精确重编码 · 逐帧切"
 		}
 		mw := g.textW(modeLabel, 11, 600) + 20
-		g.roundRect(stage.Left+14, stage.Top+14, mw, 24, 12, 0x001a0f08, 0x0036271d, 1)
-		g.text(modeLabel, stage.Left+14, stage.Top+14, mw, 24, 11, 600, 0x00fbf6d7, 1)
+		g.roundRect(stage.Left+14, stage.Top+14, mw, 24, 12, colBlack, colLine, 1)
+		g.text(modeLabel, stage.Left+14, stage.Top+14, mw, 24, 11, 600, colWhite, 1)
 	}
 
 	// 右上：工具参数提示
 	if badge := toolPreviewBadge(st, p); badge != "" {
 		bw := g.textW(badge, 11, 600) + 20
 		bxx := stage.Right - 14 - bw
-		g.roundRect(bxx, stage.Top+14, bw, 24, 12, 0x001a0f08, 0x0036271d, 1)
+		g.roundRect(bxx, stage.Top+14, bw, 24, 12, colBlack, colLine, 1)
 		g.text(badge, bxx, stage.Top+14, bw, 24, 11, 600, colAccent, 1)
 	}
 }
@@ -939,7 +939,7 @@ func (a *App) drawToolFilmstrip(g *gfx, st *toolState, p *toolPreview, film rect
 		// 播放头
 		px := p.filmX(p.curAt, p.info.Duration)
 		g.fill(px-1, film.Top-1, 2, film.h()+2, colAccent)
-		g.circle(px, film.Top+2, 6, 0x000c0907)
+		g.circle(px, film.Top+2, 6, colBlack)
 		g.circle(px, film.Top+2, 4, colAccent)
 	}
 }
@@ -947,7 +947,7 @@ func (a *App) drawToolFilmstrip(g *gfx, st *toolState, p *toolPreview, film rect
 func (a *App) drawToolTrimTrack(g *gfx, st *toolState, p *toolPreview, track rect) {
 	cy := track.Top + track.h()/2
 	bar := rect{track.Left, cy - 3, track.Right, cy + 3}
-	g.roundRect(bar.Left, bar.Top, bar.w(), bar.h(), 3, 0x0032241a, 0, 0)
+	g.roundRect(bar.Left, bar.Top, bar.w(), bar.h(), 3, colLine, 0, 0)
 
 	dur := p.info.Duration
 	start, end := trimRangeUI(st.texts["ta"], st.texts["tb"], dur)
@@ -972,9 +972,9 @@ func (a *App) drawToolTrimTrack(g *gfx, st *toolState, p *toolPreview, track rec
 				continue
 			}
 			x := track.Left + int32(f*float64(track.w()-1))
-			c := uint32(0x006e5533)
+			c := uint32(colAccent)
 			if p.keyPts[i] >= start-0.001 && p.keyPts[i] <= end+0.001 {
-				c = 0x00c2a821
+				c = colAccent
 			}
 			g.fill(x, track.Top, 1, 5, c)
 		}

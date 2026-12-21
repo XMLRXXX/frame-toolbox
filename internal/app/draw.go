@@ -61,13 +61,6 @@ func (a *App) draw(g *gfx) {
 
 	// 底色
 	g.fill(0, 0, L.lw, L.lh, colBg)
-	// 顶部一层很淡的青色柔光，模拟网页的径向渐变（要够淡，否则会出色带）
-	for i := int32(0); i < 48; i++ {
-		t := float64(i) / 48
-		c := mix(colBg, 0x00eed322, 0.055*(1-t)*(1-t))
-		g.fill(0, i*5, L.lw, 5, c)
-	}
-
 	g.oy = 0
 	a.drawAppbar(g, L)
 	if a.view == "home" {
@@ -80,13 +73,12 @@ func (a *App) draw(g *gfx) {
 		a.drawToast(g, L)
 		return
 	}
-	a.drawFeatures(g, L)
 
 	// ---- 左侧（可滚动）----
 	dcSave, _, _ := pSaveDC.Call(g.hdc)
 	g.oy = -a.scroll
 	a.hitOY = g.oy
-	clipR := g.rc(padX-2, 98, L.lw-padX*2+4, L.lh-98)
+	clipR := g.rc(padX-2, 80, L.lw-padX*2+4, L.lh-80)
 	pIntersectClip.Call(g.hdc, uintptr(clipR.Left), uintptr(clipR.Top), uintptr(clipR.Right), uintptr(clipR.Bottom))
 	a.drawVideoCard(g, L)
 	a.drawOverview(g, L)
@@ -105,75 +97,70 @@ func (a *App) draw(g *gfx) {
 
 func (a *App) drawAppbar(g *gfx, L *layout) {
 	y := L.appbar.Top
-	// logo 方块 26x26
-	g.roundRect(padX, y+1, 26, 26, 8, colAccent, colAccent2, 1)
-	// 中间画个"画框"符号
-	g.rectLine(padX+7, y+8, 12, 12, colInk, 1)
-	g.fill(padX+11, y+11, 4, 4, colInk)
-
-	title, sub := "视频抽帧", "FRAMEGRAB"
+	title, subtext := "视频抽帧", "逐帧定位 · 批量抽帧 · 本地处理"
 	if a.view != "" {
-		title, sub = "本地工具箱", "FRAMETOOLBOX"
+		title, subtext = "本地工具箱", "图片 · 音视频 · 文档，14 个本地工具"
 	}
-	g.text(title, padX+36, y, 130, 30, 16, 700, colText, 0)
-	sx := padX + 36 + g.textW(title, 16, 700) + 10
-	g.text(sub, sx, y+2, 130, 26, 11, 700, colMuted, 0)
+	// 品牌方块 28x28
+	g.roundRect(padX, y+14, 28, 28, 8, colAccentFill, colAccentFill, 1)
+	g.rectLine(padX+7, y+21, 14, 14, colOnAccent, 1)
+	g.fill(padX+12, y+26, 4, 4, colOnAccent)
+
+	g.text(title, padX+38, y+7, 130, 26, 17, 700, colText, 0)
+	g.text(subtext, padX+38, y+31, 330, 18, 12, 500, colMuted, 0)
+
 	if a.view == "" {
 		// 抽帧页也能回工具箱
-		bx := sx + g.textW(sub, 11, 700) + 14
-		br := rect{bx, y + 3, bx + 88, y + 31}
+		tw := g.textW(title, 17, 700)
+		bx := padX + 38 + tw + 16
+		br := rect{bx, y + 14, bx + 82, y + 42}
 		a.addHit("gohome", br, 1)
-		bg, bd := uint32(colSurface2), uint32(colLine)
-		tc := uint32(0x00a28c7d)
+		bg, bd := uint32(colSurface), uint32(colLine)
+		tc := uint32(colMuted2)
 		if a.hover == "gohome" {
-			bd = colAccent
-			tc = colAccent
+			bg, bd = colHover, colAccent
+			tc = colText
 		}
-		bg, bd = a.tone("gohome", bg, bd)
+		if a.press == "gohome" {
+			bg = colActive
+		}
 		g.roundRect(br.Left, br.Top, br.w(), br.h(), 14, bg, bd, 1)
-		g.text("← 工具箱", br.Left, br.Top, br.w(), br.h(), 11, 600, tc, 1)
+		g.text("← 工具箱", br.Left, br.Top, br.w(), br.h(), 12, 600, tc, 1)
 	}
 
-	// 右侧两个 pill
-	label := "本地处理"
-	w1 := g.textW(label, 11, 500) + 34
+	// 右侧三枚胶囊：外观 / 本地处理 / 版本
 	ver := "v" + appVersion
-	w2 := g.textW(ver, 11, 500) + 26
+	w2 := g.textW(ver, 12, 500) + 26
 	x := L.lw - padX - w2
-	verR := rect{x, y + 2, x + w2, y + 32}
+	verR := rect{x, y + 13, x + w2, y + 43}
 	a.addHit("ver", verR, 0)
-	g.roundRect(verR.Left, y+2, w2, 30, 15, colSurface2, colLine, 1)
-	g.text(ver, verR.Left, y+2, w2, 30, 11, 500, colMuted, 1)
+	g.roundRect(verR.Left, verR.Top, w2, 30, 15, colSurface, colLine, 1)
+	g.text(ver, verR.Left, verR.Top, w2, 30, 12, 500, colMuted, 1)
 
+	label := "本地处理"
+	w1 := g.textW(label, 12, 500) + 36
 	x -= 8 + w1
-	dotR := rect{x, y + 2, x + w1, y + 32}
+	dotR := rect{x, y + 13, x + w1, y + 43}
 	a.addHit("local", dotR, 0)
-	g.roundRect(dotR.Left, y+2, w1, 30, 15, colSurface2, colLine, 1)
-	g.circle(dotR.Left+13, y+17, 3, colGreen)
-	g.text(label, dotR.Left+20, y+2, w1-24, 30, 11, 500, colMuted, 0)
-}
+	g.roundRect(dotR.Left, dotR.Top, w1, 30, 15, colSurface, colLine, 1)
+	g.circle(dotR.Left+14, dotR.Top+15, 3, colGreen)
+	g.text(label, dotR.Left+22, dotR.Top, w1-26, 30, 12, 500, colMuted, 0)
 
-func (a *App) drawFeatures(g *gfx, L *layout) {
-	items := []string{"精准帧控制", "键盘快捷键", "本地安全处理", "ZIP批量导出", "无水印"}
-	total := int32(0)
-	ws := make([]int32, len(items))
-	gap := int32(10)
-	for i, s := range items {
-		ws[i] = g.textW(s, 12, 500) + 34
-		total += ws[i]
-		if i > 0 {
-			total += gap
-		}
+	tl := themeLabel(currentThemeMode)
+	w3 := g.textW(tl, 12, 600) + 30
+	x -= 8 + w3
+	thR := rect{x, y + 13, x + w3, y + 43}
+	a.addHit("theme", thR, 1)
+	bg := uint32(colSurface)
+	bord := uint32(colLine)
+	if a.hover == "theme" {
+		bg, bord = colHover, colAccent
 	}
-	x := (L.lw - total) / 2
-	y := L.feats.Top
-	for i, s := range items {
-		w := ws[i]
-		g.roundRect(x, y, w, chipH, 14, colSurface2, colLine, 1)
-		g.circle(x+14, y+chipH/2, 3, colAccent)
-		g.text(s, x+22, y, w-26, chipH, 12, 500, 0x00d6c4b6, 0)
-		x += w + gap
+	if a.press == "theme" {
+		bg = colActive
 	}
+	g.roundRect(thR.Left, thR.Top, thR.w(), thR.h(), 15, bg, bord, 1)
+	g.text(tl, thR.Left, thR.Top, w3, 30, 12, 600, colText, 1)
 }
 
 /* ---------------- 视频卡 ---------------- */
@@ -186,9 +173,9 @@ func (a *App) drawVideoCard(g *gfx, L *layout) {
 		dz := rect{v.Left + 18, v.Top + 18, v.Right - 18, v.Bottom - 18}
 		a.addHit("dropzone", dz, 1)
 		if a.hover == "dropzone" {
-			g.roundRect(dz.Left, dz.Top, dz.w(), dz.h(), 16, 0x001a1810, colAccent, 2)
+			g.roundRect(dz.Left, dz.Top, dz.w(), dz.h(), 16, colHover, colAccent, 2)
 		} else {
-			g.roundRect(dz.Left, dz.Top, dz.w(), dz.h(), 16, colSurface, 0x004a3324, 2)
+			g.roundRect(dz.Left, dz.Top, dz.w(), dz.h(), 16, colSurface, colLine, 2)
 		}
 		cx := dz.Left + dz.w()/2
 		cy := dz.Top + dz.h()/2
@@ -196,11 +183,11 @@ func (a *App) drawVideoCard(g *gfx, L *layout) {
 		// 图标框 70x70
 		g.roundRect(cx-35, cy-118, 70, 70, 18, colSurface2, colLine, 1)
 		// 播放三角
-		g.fill(cx-8, cy-98, 3, 22, 0x00f5e76e)
-		g.fill(cx-5, cy-102, 3, 30, 0x00f5e76e)
-		g.fill(cx-2, cy-106, 3, 38, 0x00f5e76e)
-		g.fill(cx+1, cy-102, 3, 30, 0x00f5e76e)
-		g.fill(cx+4, cy-98, 3, 22, 0x00f5e76e)
+		g.fill(cx-8, cy-98, 3, 22, colAccent)
+		g.fill(cx-5, cy-102, 3, 30, colAccent)
+		g.fill(cx-2, cy-106, 3, 38, colAccent)
+		g.fill(cx+1, cy-102, 3, 30, colAccent)
+		g.fill(cx+4, cy-98, 3, 22, colAccent)
 
 		g.text("点击或拖拽视频到此处", dz.Left, cy-30, dz.w(), 34, 20, 700, colText, 1)
 		g.text("MP4 / MKV / AVI / HEVC / ProRes 都走内置 ffmpeg，不用装解码器",
@@ -208,8 +195,9 @@ func (a *App) drawVideoCard(g *gfx, L *layout) {
 
 		btn := rect{cx - 76, cy + 44, cx + 76, cy + 44 + 42}
 		a.addHit("pick", btn, 1)
-		g.roundRect(btn.Left, btn.Top, btn.w(), btn.h(), btnRad, colAccent, 0, 0)
-		g.text("选择视频", btn.Left, btn.Top, btn.w(), btn.h(), 14, 700, colInk, 1)
+		bgBt, _ := a.tone("pick", colAccentFill, colAccentFill)
+		g.roundRect(btn.Left, btn.Top, btn.w(), btn.h(), btnRad, bgBt, 0, 0)
+		g.text("选择视频", btn.Left, btn.Top, btn.w(), btn.h(), 14, 700, colOnAccent, 1)
 		return
 	}
 
@@ -220,11 +208,11 @@ func (a *App) drawVideoCard(g *gfx, L *layout) {
 
 	rp := rect{tb.Right - 18 - 104, tb.Top + 8, tb.Right - 18, tb.Top + 36}
 	a.addHit("repick", rp, 1)
-	rpbg := uint32(0x002f2118)
-	rpbd := uint32(0x004a3324)
+	rpbg := uint32(colSurface)
+	rpbd := uint32(colLine)
 	if a.hover == "repick" || a.press == "repick" {
-		rpbg = uint32(0x003a2a1e)
-		rpbd = uint32(colAccent)
+		rpbg = colHover
+		rpbd = colAccent
 	}
 	rpbg, _ = a.tone("repick", rpbg, rpbd)
 	g.roundRect(rp.Left, rp.Top, rp.w(), rp.h(), 8, rpbg, rpbd, 1)
@@ -235,7 +223,7 @@ func (a *App) drawVideoCard(g *gfx, L *layout) {
 	if nw < 60 {
 		nw = 60
 	}
-	g.text(a.name, tb.Left+40, tb.Top+4, nw, 18, 13, 700, 0x00f5e7db, 0)
+	g.text(a.name, tb.Left+40, tb.Top+4, nw, 18, 13, 700, colText, 0)
 	meta := fmt.Sprintf("%d×%d · %.1f fps · %s", a.info.Width, a.info.Height, a.info.FPS, fmtTime(a.info.Duration))
 	g.text(meta, tb.Left+40, tb.Top+23, nw, 16, 11, 500, colMuted, 0)
 
@@ -294,8 +282,8 @@ func (a *App) stageBadge(g *gfx, st rect) {
 	tw := g.textW(label, 12, 500) + 24
 	px := st.Left + 16
 	py := st.Bottom - 16 - 26
-	g.roundRect(px, py, tw, 26, 13, 0x001a0f08, 0x001a1410, 1)
-	g.text(label, px, py, tw, 26, 12, 500, 0x00fbf6d7, 1)
+	g.roundRect(px, py, tw, 26, 13, 0x001F1D1D, 0x001F1D1D, 1)
+	g.text(label, px, py, tw, 26, 12, 500, colWhite, 1)
 }
 
 /* ---------------- 时间轴 ---------------- */
@@ -308,7 +296,7 @@ func (a *App) drawTimeline(g *gfx, tl rect) {
 
 	a.addHit("timeline", rect{trackX - 6, trackY - 12, trackX + trackW + 6, trackY + 18}, 1)
 
-	g.roundRect(track.Left, track.Top, trackW, 6, 3, 0x0034201a, 0, 0)
+	g.roundRect(track.Left, track.Top, trackW, 6, 3, colLine, 0, 0)
 
 	frac := float64(0)
 	if a.info.Duration > 0 {
@@ -382,10 +370,10 @@ func (a *App) drawControls(g *gfx, ct rect) {
 		r := rect{x, rowY, x + bw + 6, rowY + bh}
 		a.addHit("nav:"+b.id, r, 1)
 		bg := uint32(colBtnBg)
-		tc := uint32(0x00c8b6a8)
+		tc := uint32(colMuted2)
 		if a.hover == "nav:"+b.id {
-			bg = uint32(0x002e2116)
-			tc = colAccent
+			bg = colHover
+			tc = colText
 		}
 		if a.press == "nav:"+b.id {
 			tc = colAccent
@@ -398,9 +386,9 @@ func (a *App) drawControls(g *gfx, ct rect) {
 
 	// 中间时间
 	tx := center - dispW/2
-	g.text(fmtTime(a.curAt), tx, rowY - 2, dispW, 24, 19, 700, colWhite, 1)
+	g.text(fmtTime(a.curAt), tx, rowY-2, dispW, 24, 19, 700, colText, 1)
 	cnt := fmt.Sprintf("第 %s / %s 帧", fmtNum(int(a.curAt*a.info.FPS)+1), fmtNum(int(a.info.Duration*a.info.FPS)))
-	g.text(cnt, tx, rowY + 20, dispW, 16, 11, 500, colMuted, 1)
+	g.text(cnt, tx, rowY+20, dispW, 16, 11, 500, colMuted, 1)
 
 	// 右侧
 	x = center + dispW/2 + gap
@@ -408,10 +396,10 @@ func (a *App) drawControls(g *gfx, ct rect) {
 		r := rect{x, rowY, x + bw + 6, rowY + bh}
 		a.addHit("nav:"+b.id, r, 1)
 		bg := uint32(colBtnBg)
-		tc := uint32(0x00c8b6a8)
+		tc := uint32(colMuted2)
 		if a.hover == "nav:"+b.id {
-			bg = uint32(0x002e2116)
-			tc = colAccent
+			bg = colHover
+			tc = colText
 		}
 		if a.press == "nav:"+b.id {
 			tc = colAccent
@@ -429,19 +417,19 @@ func (a *App) drawControls(g *gfx, ct rect) {
 	a.addHit("jumpfirst", b1, 1)
 	bg1, bd1 := a.tone("jumpfirst", uint32(colBtnBg), uint32(colLine))
 	g.roundRect(b1.Left, b1.Top, b1.w(), b1.h(), btnRad, bg1, bd1, 1)
-	g.text("第一帧", b1.Left, b1.Top, b1.w(), b1.h(), 14, 600, 0x00e3d3c7, 1)
+	g.text("第一帧", b1.Left, b1.Top, b1.w(), b1.h(), 14, 600, colText, 1)
 
 	b2 := rect{b1.Right + 10, ay, b1.Right + 10 + aw, ay + 46}
 	a.addHit("capture", b2, 1)
-	bg2, bd2 := a.tone("capture", uint32(colAccent), uint32(colAccent))
+	bg2, bd2 := a.tone("capture", uint32(colAccentFill), uint32(colAccentFill))
 	g.roundRect(b2.Left, b2.Top, b2.w(), b2.h(), btnRad, bg2, bd2, 1)
-	g.text("截取此帧", b2.Left, b2.Top, b2.w(), b2.h(), 14, 700, colInk, 1)
+	g.text("截取此帧", b2.Left, b2.Top, b2.w(), b2.h(), 14, 700, colOnAccent, 1)
 
 	b3 := rect{b2.Right + 10, ay, b2.Right + 10 + aw, ay + 46}
 	a.addHit("jumplast", b3, 1)
 	bg3, bd3 := a.tone("jumplast", uint32(colBtnBg), uint32(colLine))
 	g.roundRect(b3.Left, b3.Top, b3.w(), b3.h(), btnRad, bg3, bd3, 1)
-	g.text("最后一帧", b3.Left, b3.Top, b3.w(), b3.h(), 14, 600, 0x00e3d3c7, 1)
+	g.text("最后一帧", b3.Left, b3.Top, b3.w(), b3.h(), 14, 600, colText, 1)
 
 	// 快捷键提示
 	hy := ay + 46 + 12
@@ -547,7 +535,7 @@ func (a *App) drawOverview(g *gfx, L *layout) {
 
 		bord := uint32(colLine)
 		if a.hover == id {
-			bord = 0x006e5533
+			bord = colAccent
 		}
 		if i == cur {
 			bord = colAccent
@@ -582,8 +570,8 @@ func (a *App) drawOverview(g *gfx, L *layout) {
 		lab := fmtTime(t)
 		lw := g.textW(lab, 10, 500) + 12
 		ly := cy + ch - 20
-		g.roundRect(cx+4, ly, lw, 16, 8, 0x00160d08, 0, 0)
-		g.text(lab, cx+4, ly, lw, 16, 10, 500, 0x00d8c9bb, 1)
+		g.roundRect(cx+4, ly, lw, 16, 8, 0x001F1D1D, 0, 0)
+		g.text(lab, cx+4, ly, lw, 16, 10, 500, colWhite, 1)
 	}
 
 	// 底部一行：有没有缩略图、覆盖了几段
@@ -617,8 +605,8 @@ func (a *App) drawToast(g *gfx, L *layout) {
 	w := g.textW(a.toast, 13, 500) + 44
 	x := (L.lw - w) / 2
 	y := L.lh - 66
-	g.roundRect(x, y, w, 40, 20, 0x00211710, 0x00473325, 1)
-	g.text(a.toast, x, y, w, 40, 13, 500, colText, 1)
+	g.roundRect(x, y, w, 40, 20, colToastBg, colToastBg, 1)
+	g.text(a.toast, x, y, w, 40, 13, 500, colToastText, 1)
 }
 
 func (a *App) showToast(s string) {

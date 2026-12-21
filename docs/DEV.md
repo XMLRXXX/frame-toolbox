@@ -6,7 +6,7 @@
 
 ```
 cmd/frametoolbox/       入口（窗口、命令行参数、--shot 截图自检）
-internal/app/           首页、工具页、视频预览、任务队列、Win32 窗口与 GDI 绘制
+internal/app/           首页、工具页、视频预览、任务队列、Win32 窗口与 GDI 绘制（theme.go / theme_windows.go 为主题 token 与系统深浅色同步）
 internal/ffmpeg/        内嵌 FFmpeg 的释放、进度解析与各工具参数
 internal/doc/           图片转 PDF、PDF 转图片（Poppler）、PDF 页面管理（pdfcpu）
 build/                  app.manifest、icon.ico/png、versioninfo.json

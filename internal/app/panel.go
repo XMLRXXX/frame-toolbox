@@ -90,14 +90,14 @@ func (a *App) drawPanel(g *gfx, L *layout) {
 		if a.focus == "input" {
 			bord = uint32(colAccent)
 		}
-		g.roundRect(in.Left, in.Top, in.w(), in.h(), smallRad, colCard, bord, 1)
+		g.roundRect(in.Left, in.Top, in.w(), in.h(), smallRad, colInput, bord, 1)
 		txt := val
 		if a.focus == "input" && int64(nowMs()/500)%2 == 0 {
 			txt += "|"
 		}
 		g.text(txt, in.Left+11, in.Top, in.w()-22, in.h(), 13, 500, colText, 0)
 		if val == "" {
-			g.text(a.inputPlaceholder(), in.Left+11, in.Top, in.w()-22, in.h(), 13, 500, 0x00544a3f, 0)
+			g.text(a.inputPlaceholder(), in.Left+11, in.Top, in.w()-22, in.h(), 13, 500, colHint, 0)
 		}
 		y += inputH + 12
 	}
@@ -127,16 +127,16 @@ func (a *App) drawPanel(g *gfx, L *layout) {
 	if a.ready {
 		a.addHit("batch", b, 1)
 	}
-	bg := uint32(colAccent)
-	tc := uint32(colInk)
+	bg := uint32(colAccentFill)
+	tc := uint32(colOnAccent)
 	if !a.ready {
-		bg = uint32(0x002c2219)
-		tc = uint32(0x00645447)
+		bg = uint32(colSurface2)
+		tc = uint32(colHint)
 	}
 	if a.busy == "batch" {
-		bg = uint32(0x00713e30)
+		bg = uint32(colDanger)
 		tc = uint32(colWhite)
-	} else {
+	} else if a.ready {
 		bg, _ = a.tone("batch", bg, bg)
 	}
 	g.roundRect(b.Left, b.Top, b.w(), b.h(), btnRad, bg, 0, 0)
@@ -202,7 +202,7 @@ func (a *App) drawPanel(g *gfx, L *layout) {
 	// 导出目录提示：直接落到视频同目录下的 xxx_frames
 	if a.ready {
 		tip := fmt.Sprintf("导出到 %s_frames\\", fileBase(a.name))
-		g.text(tip, x0, y-4, w, 18, 11, 500, 0x00544a3f, 0)
+		g.text(tip, x0, y-4, w, 18, 11, 500, colHint, 0)
 	}
 
 	// 媒体信息：补在输出设置下面，别让这儿空一大片
@@ -224,21 +224,32 @@ func (a *App) drawPanel(g *gfx, L *layout) {
 		g.text(state, x0+12, yy, w-40, 20, 11, 500, colMuted, 0)
 		ver := "v" + appVersion
 		vw := g.textW(ver, 11, 500) + 8
-		g.text(ver, x0+w-vw, yy, vw, 20, 11, 500, 0x004a3f35, 2)
+		g.text(ver, x0+w-vw, yy, vw, 20, 11, 500, colHint, 2)
 	}
 }
 
 func (a *App) panelLabel(g *gfx, s string, x, y, w int32) {
-	g.text(s, x, y, w, 18, 11, 700, 0x00ad9682, 0)
+	g.text(s, x, y, w, 18, 11, 700, colMuted, 0)
 }
 
-// tone 悬停提亮、按下压暗：所有按钮共用这一套，手感才一致
+// tone 悬停/按下统一状态：中性按钮用 hover 底，品牌主按钮换深一档品牌色
 func (a *App) tone(id string, bg, bord uint32) (uint32, uint32) {
 	switch {
 	case a.press == id:
-		return mix(bg, colBlack, 0.34), mix(bord, colWhite, 0.12)
+		if bg == colAccentFill {
+			return mix(colAccentFill, colBlack, 0.16), colAccentFill
+		}
+		if bg == colBtnBg || bg == colSurface {
+			return colActive, bord
+		}
+		return mix(bg, colBlack, 0.10), bord
 	case a.hover == id:
-		return mix(bg, colWhite, 0.05), mix(bord, colWhite, 0.10)
+		if bg == colAccentFill {
+			return colAccentHov, colAccentHov
+		}
+		if bg == colBtnBg || bg == colSurface || bg == colHover {
+			return colHover, bord
+		}
 	}
 	return bg, bord
 }
@@ -248,14 +259,15 @@ func (a *App) chip(g *gfx, id, label string, x, y, w int32, active bool) {
 	a.addHit(id, r, 1)
 	bg := uint32(colBtnBg)
 	bord := uint32(colLine)
-	tc := uint32(0x00c8b6a8)
+	tc := uint32(colMuted2)
 	if active {
-		bg = uint32(0x00463116)
-		bord = uint32(colAccent)
-		tc = uint32(0x00fff38f)
+		bg = colSegSel
+		bord = colSegSel
+		tc = colSegTxt
 	} else if a.hover == id {
-		bord = uint32(0x006e5533)
-		tc = uint32(0x00f5e7db)
+		bg = colHover
+		bord = colAccent
+		tc = colText
 	}
 	bg, bord = a.tone(id, bg, bord)
 	dy := int32(0)
@@ -274,7 +286,7 @@ func boolWeight(b bool) int32 {
 }
 
 func (a *App) progressBar(g *gfx, x, y, w int32) {
-	g.roundRect(x, y, w, 6, 3, 0x0032241a, 0, 0)
+	g.roundRect(x, y, w, 6, 3, colLine, 0, 0)
 	if a.progMax <= 0 {
 		return
 	}
@@ -409,6 +421,7 @@ func (a *App) rangeOn() bool {
 }
 
 func (a *App) batchRunning() bool { return a.busy == "batch" }
+
 // keyBox 关键帧模式的扫描状态卡
 func (a *App) keyBox(g *gfx, x, y, w int32) {
 	st := rect{x, y, x + w, y + 46}
@@ -475,7 +488,7 @@ func (a *App) rangeSlider(g *gfx, x, y, w int32) {
 	a.rangeTrack = track
 	if !a.ready || a.info.Duration <= 0 {
 		// 没开视频就画个空轨，别留个洞
-		g.roundRect(track.Left, track.Top, track.w(), 8, 4, 0x00352018, 0, 0)
+		g.roundRect(track.Left, track.Top, track.w(), 8, 4, colLine, 0, 0)
 		g.text("选一个视频才能设区间", x, y+9, w, 16, 11, 500, colHint, 1)
 		a.rangeTrack = rect{}
 		return
@@ -485,9 +498,9 @@ func (a *App) rangeSlider(g *gfx, x, y, w int32) {
 
 	for i := 1; i < 10; i++ {
 		tx := track.Left + int32(float64(track.w())*float64(i)/10)
-		g.fill(tx, y+4, 1, 4, 0x003a2a1a)
+		g.fill(tx, y+4, 1, 4, colMuted)
 	}
-	g.roundRect(track.Left, track.Top, track.w(), 8, 4, 0x00352018, 0, 0)
+	g.roundRect(track.Left, track.Top, track.w(), 8, 4, colLine, 0, 0)
 
 	fin, fout := a.rangeFrac()
 	if fout > fin {
@@ -575,12 +588,12 @@ func (a *App) mediaBox(g *gfx, x, y, w, maxY int32) {
 	}
 	g.roundRect(x, y, w, boxH, 8, colSurface2, colLine, 1)
 	g.fill(x+12, y+9, 3, 10, colAccent)
-	g.text("媒体信息", x+20, y+6, w-32, 15, 11, 700, 0x00d0bfae, 0)
+	g.text("媒体信息", x+20, y+6, w-32, 15, 11, 700, colText, 0)
 
 	yy := y + head
 	for _, r := range rows {
-		g.text(r.label, x+12, yy, 40, rowH-1, 10, 500, 0x008a7666, 0)
-		g.text(fitJoin(g, r.parts, w-64, 10), x+50, yy, w-62, rowH-1, 10, 500, 0x00b8a696, 0)
+		g.text(r.label, x+12, yy, 40, rowH-1, 10, 500, colHint, 0)
+		g.text(fitJoin(g, r.parts, w-64, 10), x+50, yy, w-62, rowH-1, 10, 500, colMuted2, 0)
 		yy += rowH
 	}
 }

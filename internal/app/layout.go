@@ -25,8 +25,8 @@ type layout struct {
 	resultActs rect // 操作按钮行
 	resultGrid rect // 网格视口
 
-	twoCol   bool
-	contentH int32
+	twoCol    bool
+	contentH  int32
 	scrollMax int32
 }
 
@@ -36,11 +36,11 @@ func (a *App) lh() int32 { return int32(float64(a.H)/a.scale + 0.5) }
 func (a *App) layout() *layout {
 	L := &layout{lw: a.lw(), lh: a.lh()}
 
-	L.appbar = rect{padX, 14, L.lw - padX, 14 + appbarH}
-	L.feats = rect{padX, 56, L.lw - padX, 56 + chipH}
+	L.appbar = rect{padX, 10, L.lw - padX, 10 + appbarH}
+	L.feats = rect{padX, 72, L.lw - padX, 72 + chipH}
 
-	top := int32(102)
-	bottom := L.lh - 10
+	top := int32(84)
+	bottom := L.lh - 12
 	rightX := L.lw - padX - panelW
 	leftW := rightX - gapMain - padX
 	if leftW < 520 {

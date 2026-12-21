@@ -513,6 +513,10 @@ func (a *App) click(id string) {
 		a.pickVideo(false)
 	case id == "dropzone":
 		a.pickVideo(false)
+	case id == "theme":
+		currentThemeMode = cycleThemeMode(currentThemeMode)
+		a.applyThemeRuntime(true)
+		a.showToast(themeLabel(currentThemeMode))
 	case strings.HasPrefix(id, "nav:"):
 		a.nav(id[4:])
 	case id == "jumpfirst":

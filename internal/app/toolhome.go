@@ -28,7 +28,7 @@ func (a *App) drawHome(g *gfx, L *layout) {
 	a.hitOY = 0
 	a.drawHomeCats(g, L)
 
-	top := int32(100)
+	top := int32(112)
 	bottom := L.lh - 10
 	gap := int32(16)
 	cols := int32(4)
@@ -111,9 +111,9 @@ func (a *App) drawHome(g *gfx, L *layout) {
 		frac := float64(a.homeScroll) / float64(a.homeMax)
 		barY := top + int32(frac*float64(viewH-barH))
 		a.addHit("homebar", rect{L.lw - 14, barY, L.lw - 2, barY + barH}, 1)
-		bc := uint32(0x003a2c20)
+		bc := uint32(colLine)
 		if a.drag == "homebar" || a.hover == "homebar" {
-			bc = 0x005c4630
+			bc = colActive
 		}
 		g.roundRect(L.lw-10, barY, 6, barH, 3, bc, 0, 0)
 	}
@@ -126,7 +126,7 @@ func (a *App) drawToolCard(g *gfx, d toolDef, x, y, cw, ch int32) {
 	bg := uint32(colSurface)
 	bord := uint32(colLine)
 	if a.hover == id && a.press != id {
-		bg = 0x00261a13
+		bg = colHover
 		bord = colAccent
 	}
 	bg, bord = a.tone(id, bg, bord)
@@ -165,7 +165,7 @@ func (a *App) drawToolCard(g *gfx, d toolDef, x, y, cw, ch int32) {
 // homeScrollTo 拖首页滚动条
 func (a *App) homeScrollTo(y int32) {
 	L := a.layout()
-	top := int32(100)
+	top := int32(112)
 	viewH := L.lh - 10 - top
 	if viewH <= 0 || a.homeMax <= 0 {
 		return
