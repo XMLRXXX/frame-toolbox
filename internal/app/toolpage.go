@@ -78,8 +78,11 @@ func (a *App) drawToolHead(g *gfx, L *layout, tr toolRects) {
 
 func (a *App) drawToolPage(g *gfx, L *layout) {
 	st := a.ts
+	if st == nil {
+		return
+	}
 	sp := specOf(st.id)
-	if st == nil || sp == nil {
+	if sp == nil {
 		return
 	}
 	tr := a.toolRects(L)
