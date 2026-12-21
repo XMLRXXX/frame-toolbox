@@ -92,7 +92,8 @@ func applyPalette(p palette) {
 }
 
 func parseThemeMode(s string) themeMode {
-	switch strings.ToLower(strings.TrimSpace(s)) {
+	s = strings.TrimPrefix(strings.TrimSpace(s), "\ufeff")
+	switch strings.ToLower(s) {
 	case "light":
 		return modeLight
 	case "dark":

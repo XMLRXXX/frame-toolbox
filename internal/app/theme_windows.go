@@ -28,7 +28,7 @@ func systemPrefersLight() bool {
 	val, _ := syscall.UTF16PtrFromString(`AppsUseLightTheme`)
 	r, _, _ := pRegGetValueW.Call(hkeyCurrentUser, uintptr(unsafe.Pointer(sub)), uintptr(unsafe.Pointer(val)), rrfRtRegDWORD, 0, uintptr(unsafe.Pointer(&v)), 0)
 	if r != 0 {
-		return false
+		return true
 	}
 	return v != 0
 }

@@ -515,6 +515,7 @@ func (a *App) click(id string) {
 		a.pickVideo(false)
 	case id == "theme":
 		currentThemeMode = cycleThemeMode(currentThemeMode)
+		a.saveThemeMode()
 		a.applyThemeRuntime(true)
 		a.showToast(themeLabel(currentThemeMode))
 	case strings.HasPrefix(id, "nav:"):

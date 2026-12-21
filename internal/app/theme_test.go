@@ -25,7 +25,7 @@ func contrast(a, b uint32) float64 {
 }
 
 func TestThemeModeParseAndCycle(t *testing.T) {
-	if parseThemeMode("light") != modeLight || parseThemeMode(" DARK ") != modeDark || parseThemeMode("x") != modeSystem {
+	if parseThemeMode("light") != modeLight || parseThemeMode(" DARK ") != modeDark || parseThemeMode("\ufeffdark") != modeDark || parseThemeMode("x") != modeSystem {
 		t.Fatal("parseThemeMode")
 	}
 	if cycleThemeMode(modeSystem) != modeLight || cycleThemeMode(modeLight) != modeDark || cycleThemeMode(modeDark) != modeSystem {
