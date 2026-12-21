@@ -20,7 +20,7 @@
   <img src="docs/screenshot-tool.png" width="420" alt="FrameToolbox 视频裁剪页">
 </p>
 
-Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.7.4**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览。
+Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.8.2**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览。
 
 ## 能做什么
 
@@ -55,7 +55,7 @@ Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览
 
 ## 安装与使用
 
-1. 到 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases/latest) 下载最新版 `FrameToolbox-<版本>.exe`（如 `FrameToolbox-0.7.4.exe`）
+1. 到 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases/latest) 下载最新版 `FrameToolbox-<版本>.exe`（如 `FrameToolbox-0.8.2.exe`）
 2. 双击就能用；支持把文件或文件夹直接拖进窗口
 3. 在首页选工具 → 拖入文件 → 改参数 → 点「开始处理」
 
