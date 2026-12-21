@@ -81,6 +81,7 @@ type hit struct {
 	R    rect
 	Cur  int32 // 0 箭头 1 手 2 文本
 	Data string
+	Tip  string // 非空表示悬停在这个区域时显示完整文本提示
 }
 
 type App struct {
@@ -455,6 +456,16 @@ func Run(version string, args []string) {
 			a.buf.free()
 		}
 		a.buf = newBitmap(a.W, a.H)
+		// 自动截图验证提示时，可指定悬停命中和鼠标逻辑坐标（FT_HOVER=tip:header:name FT_MOUSE=200,40）
+		if v := os.Getenv("FT_HOVER"); v != "" {
+			a.hover = v
+		}
+		if v := os.Getenv("FT_MOUSE"); v != "" {
+			var mx, my int
+			if _, err := fmt.Sscanf(v, "%d,%d", &mx, &my); err == nil {
+				a.mouseX, a.mouseY = int32(mx), int32(my)
+			}
+		}
 		if a.buf != nil {
 			g := newGfx(a.buf.dc, a.scale)
 			a.draw(g)

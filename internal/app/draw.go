@@ -66,11 +66,13 @@ func (a *App) draw(g *gfx) {
 	if a.view == "home" {
 		a.drawHome(g, L)
 		a.drawToast(g, L)
+		a.drawTip(g, L)
 		return
 	}
 	if a.view == "tool" {
 		a.drawToolPage(g, L)
 		a.drawToast(g, L)
+		a.drawTip(g, L)
 		return
 	}
 
@@ -91,6 +93,7 @@ func (a *App) draw(g *gfx) {
 	a.drawPanel(g, L)
 
 	a.drawToast(g, L)
+	a.drawTip(g, L)
 }
 
 /* ---------------- 顶栏 ---------------- */
@@ -224,6 +227,7 @@ func (a *App) drawVideoCard(g *gfx, L *layout) {
 		nw = 60
 	}
 	g.text(a.name, tb.Left+40, tb.Top+4, nw, 18, 13, 700, colText, 0)
+	a.addTipHit(g, "tip:header:name", rect{tb.Left + 40, tb.Top + 4, tb.Left + 40 + nw, tb.Top + 22}, a.name, 13, 700)
 	meta := fmt.Sprintf("%d×%d · %.1f fps · %s", a.info.Width, a.info.Height, a.info.FPS, fmtTime(a.info.Duration))
 	g.text(meta, tb.Left+40, tb.Top+23, nw, 16, 11, 500, colMuted, 0)
 
@@ -607,6 +611,98 @@ func (a *App) drawToast(g *gfx, L *layout) {
 	y := L.lh - 66
 	g.roundRect(x, y, w, 40, 20, colToastBg, colToastBg, 1)
 	g.text(a.toast, x, y, w, 40, 13, 500, colToastText, 1)
+}
+
+// addTipHit 仅当文字在给定宽度内被省略号截断时注册一个悬停提示命中区
+func (a *App) addTipHit(g *gfx, id string, r rect, s string, size, weight int32) {
+	if s == "" || r.w() <= 0 || g.textW(s, size, weight) <= r.w() {
+		return
+	}
+	n := len(a.hits)
+	a.addHit(id, r, 0)
+	if len(a.hits) > n {
+		a.hits[len(a.hits)-1].Tip = s
+	}
+}
+
+// wrapTipLines 按像素宽度逐字符折行（中文、Windows 路径都没有空格可断）
+func wrapTipLines(g *gfx, s string, maxW, size, weight int32) []string {
+	rs := []rune(s)
+	if len(rs) == 0 || maxW <= 0 {
+		return nil
+	}
+	var lines []string
+	for start := 0; start < len(rs); {
+		i := start
+		for i < len(rs) {
+			if g.textW(string(rs[start:i+1]), size, weight) > maxW && i > start {
+				break
+			}
+			i++
+		}
+		if i == start {
+			i = start + 1
+		}
+		lines = append(lines, string(rs[start:i]))
+		start = i
+	}
+	if len(lines) > 8 {
+		lines = lines[:8]
+		lines[7] = strings.TrimSuffix(lines[7], " ") + "…"
+	}
+	return lines
+}
+
+// drawTip 鼠标悬停在被截断的文件名/路径上时显示完整文本
+func (a *App) drawTip(g *gfx, L *layout) {
+	if a.hover == "" || a.press != "" {
+		return
+	}
+	tip := ""
+	for i := len(a.hits) - 1; i >= 0; i-- {
+		if a.hits[i].ID == a.hover && a.hits[i].Tip != "" {
+			tip = a.hits[i].Tip
+			break
+		}
+	}
+	if tip == "" {
+		return
+	}
+	const padX, padY, lineH = int32(10), int32(7), int32(17)
+	maxTextW := int32(540)
+	if L.lw-24 < maxTextW {
+		maxTextW = L.lw - 24
+	}
+	lines := wrapTipLines(g, tip, maxTextW, 12, 500)
+	if len(lines) == 0 {
+		return
+	}
+	var tw int32
+	for _, ln := range lines {
+		if w := g.textW(ln, 12, 500); w > tw {
+			tw = w
+		}
+	}
+	w := tw + padX*2
+	h := int32(len(lines))*lineH + padY*2
+	x := a.mouseX + 14
+	y := a.mouseY + 20
+	if x+w > L.lw-8 {
+		x = L.lw - 8 - w
+	}
+	if x < 8 {
+		x = 8
+	}
+	if y+h > L.lh-8 {
+		y = a.mouseY - 12 - h
+	}
+	if y < 8 {
+		y = 8
+	}
+	g.roundRect(x, y, w, h, 8, colToastBg, 0, 0)
+	for i, ln := range lines {
+		g.text(ln, x+padX, y+padY+int32(i)*lineH, w-padX*2, lineH, 12, 500, colToastText, 0)
+	}
 }
 
 func (a *App) showToast(s string) {

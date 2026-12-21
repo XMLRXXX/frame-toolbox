@@ -730,8 +730,10 @@ func (a *App) drawToolSinglePreview(g *gfx, st *toolState, sp *toolSpec, body re
 		}
 	}
 	g.text(filepath.Base(f), tile.Left+66, tile.Top+10, tile.w()-76, 22, 14, 700, colText, 0)
+	a.addTipHit(g, "tip:pv:name", rect{tile.Left + 66, tile.Top + 10, tile.Left + 66 + tile.w() - 76, tile.Top + 32}, filepath.Base(f), 14, 700)
 	g.text(meta, tile.Left+66, tile.Top+33, tile.w()-76, 18, 12, 500, colMuted, 0)
 	g.text(filepath.Dir(f), tile.Left+66, tile.Top+55, tile.w()-76, 16, 11, 500, colHint, 0)
+	a.addTipHit(g, "tip:pv:dir", rect{tile.Left + 66, tile.Top + 55, tile.Left + 66 + tile.w() - 76, tile.Top + 71}, filepath.Dir(f), 11, 500)
 
 	audioOnly := (!p.loading && p.infoOK && !p.hasVideo) || (p.loading && isAudioExt(f))
 	if audioOnly {

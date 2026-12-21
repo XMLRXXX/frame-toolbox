@@ -232,8 +232,10 @@ func (a *App) drawToolSingle(g *gfx, st *toolState, body rect) {
 	g.text(ext, tile.Left+16, tile.Top+18, 44, 44, 10, 700, colAccent, 1)
 
 	g.text(name, tile.Left+74, tile.Top+18, tile.w()-90, 24, 14, 700, colText, 0)
+	a.addTipHit(g, "tip:single:name", rect{tile.Left + 74, tile.Top + 18, tile.Left + 74 + tile.w() - 90, tile.Top + 42}, name, 14, 700)
 	g.text(st.meta, tile.Left+74, tile.Top+44, tile.w()-90, 18, 12, 500, colMuted, 0)
 	g.text(filepath.Dir(f), tile.Left+74, tile.Top+66, tile.w()-90, 18, 11, 500, colHint, 0)
+	a.addTipHit(g, "tip:single:dir", rect{tile.Left + 74, tile.Top + 66, tile.Left + 74 + tile.w() - 90, tile.Top + 84}, filepath.Dir(f), 11, 500)
 
 	// 下方留白提示
 	if body.Bottom > tile.Bottom+24 {
@@ -343,6 +345,7 @@ func (a *App) drawToolFileList(g *gfx, st *toolState, body rect) {
 				nw = 40
 			}
 			g.text(filepath.Base(f), tx, r.Top+12, nw, 20, 13, 600, colText, 0)
+			a.addTipHit(g, fmt.Sprintf("tip:row:%d", i), rect{tx, r.Top + 12, tx + nw, r.Top + 32}, filepath.Base(f), 13, 600)
 			meta := fmt.Sprintf("%s · %s", strings.ToUpper(strings.TrimPrefix(filepath.Ext(f), ".")), humanSize(statSize(f)))
 			if imgFile {
 				meta += " · " + rotLabel(rot)
@@ -370,6 +373,7 @@ func (a *App) drawToolFileList(g *gfx, st *toolState, body rect) {
 			bw := int32(3 * 32)
 			nw := r.w() - 44 - bw - 16
 			g.text(filepath.Base(f), r.Left+42, r.Top+5, nw, 20, 13, 600, colText, 0)
+			a.addTipHit(g, fmt.Sprintf("tip:row:%d", i), rect{r.Left + 42, r.Top + 5, r.Left + 42 + nw, r.Top + 25}, filepath.Base(f), 13, 600)
 			g.text(fmt.Sprintf("%s · %s", strings.ToUpper(strings.TrimPrefix(filepath.Ext(f), ".")), humanSize(statSize(f))), r.Left+42, r.Top+24, nw, 16, 10, 500, colHint, 0)
 
 			// 三个小按钮：↑ ↓ ✕
@@ -433,6 +437,23 @@ func (a *App) drawToolParams(g *gfx, st *toolState, sp *toolSpec, card rect) {
 
 	label := func(s string, yy int32) {
 		g.text(s, x0, yy, w, 18, 11, 700, colMuted, 0)
+	}
+
+	// 无参数工具（如 vmerge）：右卡不能只留一块空白，给出空态说明
+	if len(sp.opts) == 0 && len(sp.texts) == 0 && sp.slider == nil {
+		top := card.Top + 74
+		ic := rect{x0 + w/2 - 18, top, x0 + w/2 + 18, top + 36}
+		g.roundRect(ic.Left, ic.Top, 36, 36, 10, colSurface2, colLine, 1)
+		g.text("✓", ic.Left, ic.Top, 36, 36, 16, 700, colAccent, 1)
+		g.text("无需调整参数", x0, top+48, w, 22, 14, 700, colText, 1)
+		if st.id == "vmerge" {
+			g.text("按左侧列表从上到下的顺序合并", x0, top+80, w, 18, 12, 500, colMuted, 1)
+			g.text("可用 ↑ ↓ 调整顺序", x0, top+101, w, 18, 12, 500, colMuted, 1)
+			g.text("参数一致时无损拼接，不一致会自动转码", x0, top+128, w, 18, 11, 500, colHint, 1)
+		} else {
+			g.text("选好文件后直接开始处理即可", x0, top+80, w, 18, 12, 500, colMuted, 1)
+		}
+		y = top + 172
 	}
 
 	for _, o := range sp.opts {
