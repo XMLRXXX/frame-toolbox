@@ -2,6 +2,7 @@
   <img src="build/icon.png" width="112" alt="FrameToolbox 图标">
   <h1>FrameToolbox 本地工具箱</h1>
   <p>抽帧、裁剪、压缩、格式转换、合并、音频、图片、PDF —— 14 个本地媒体工具，收进一个 Windows 单文件 exe。</p>
+  <p>内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。</p>
   <p>
     <a href="https://github.com/XMLRXXX/frame-toolbox/releases/latest"><img src="https://img.shields.io/github/v/release/XMLRXXX/frame-toolbox?label=release" alt="release"></a>
     <a href="https://github.com/XMLRXXX/frame-toolbox/releases"><img src="https://img.shields.io/github/downloads/XMLRXXX/frame-toolbox/total?label=downloads" alt="downloads"></a>
@@ -15,71 +16,77 @@
 
 > **TinyTools 系列**：[MusicSorter 歌单整理（桌面 / 安卓）](https://github.com/XMLRXXX/music-playlist-sorter) · [FrameToolbox 本地工具箱](https://github.com/XMLRXXX/frame-toolbox) · [FrameGrab 视频抽帧](https://github.com/XMLRXXX/frame-grab) · [ChatClean 对话清洗](https://github.com/XMLRXXX/chat-clean) · [PhoneRemote 手机遥控](https://github.com/XMLRXXX/phone-remote) · [旧版存档](https://github.com/XMLRXXX/tinytools-archive)
 
+---
+
+## 应用截图
+
 <p align="center">
   <img src="docs/screenshot-home.png" width="420" alt="FrameToolbox 首页">
   <img src="docs/screenshot-tool.png" width="420" alt="FrameToolbox 视频裁剪页">
 </p>
 
-Windows 单文件 exe，内置 FFmpeg / Poppler，不装运行库、不装浏览器内核、不联网。当前版本 **0.8.2**，14 个工具全开，视频类工具已支持静帧画面 + 缩略图时间轴预览。
+## 核心特性
 
-## 能做什么
+- **14 个本地媒体工具**：视频 5 个、音频 4 个、图片 2 个、文档 3 个，全部在一个窗口里完成。
+- **单文件、离线运行**：内置 FFmpeg 7.1 与 Poppler 26.09，不装运行库、不套浏览器内核、不联网。
+- **视频预览**：视频类工具支持静帧大图 + 12 格缩略图时间轴，裁剪页支持双滑块、关键帧刻度与逐帧微调。
+- **批量处理**：图片压缩、HEIC 转换、PDF 页面管理支持多文件；支持把文件或文件夹直接拖进窗口。
+- **常用格式齐全**：MP4 / MKV / MOV / TS / WebM、MP3 / FLAC / WAV / M4A / OGG、JPG / PNG / WebP / HEIC 与 PDF。
+- **可控的输出参数**：裁剪支持无损复制或精确重编码；压缩与格式转换提供画质档、分辨率和码率选项。
+- **原生轻量界面**：Win32 + GDI 自绘，支持浅色 / 深色主题，长文件名悬停显示完整文本。
+
+## 快速开始
+
+| 平台 | 文件 | 系统要求 |
+|---|---|---|
+| Windows 桌面版 | Release 附件 [`FrameToolbox-0.8.2.exe`](https://github.com/XMLRXXX/frame-toolbox/releases/latest/download/FrameToolbox-0.8.2.exe) | Windows 10 / 11 64 位 |
+
+下载时可同时下载 [`SHA256SUMS.txt`](https://github.com/XMLRXXX/frame-toolbox/releases/latest/download/SHA256SUMS.txt) 核对文件。
+
+1. 下载 `FrameToolbox-0.8.2.exe` 并双击打开；单文件，无需安装。
+2. 在首页选择工具 → 拖入文件 → 调整参数 → 点「开始处理」。
+3. 没买代码签名证书，Windows 可能提示「未知发布者」；如果被 SmartScreen 拦住，右键 → 属性 → 勾「解除锁定」→ 确定。
+
+## 使用说明
+
+1. 首页按「视频 / 音频 / 图片 / 文档」四类选择工具，点击卡片进入。
+2. 把文件或文件夹拖入窗口，或点选择按钮添加；视频类工具会在左侧显示预览与缩略图时间轴。
+3. 设置输出格式、尺寸、画质等参数，点「开始处理」；处理日志写入 `%LOCALAPPDATA%\TinyTools\FrameToolbox\run.log`。
+
+完整的 14 工具说明、视频预览细节、数据与日志位置、命令行见 **[docs/USAGE.md](docs/USAGE.md)**。
+
+## 工具总表
 
 | 分类 | 工具 | 说明 |
 |---|---|---|
-| 视频 · 5 | 视频抽帧 | 保留 FrameGrab 原界面：逐帧预览、按秒 / 按帧 / 指定时间批量抽帧、队列与 ZIP 导出 |
-| | 视频裁剪 | 起止时间裁剪；无损复制或精确重编码（libx264 CRF 18）；支持画面预览、起止双滑块、关键帧刻度、逐帧微调 |
-| | 视频压缩 | 画质档 高 / 中 / 小（CRF 20 / 24 / 28），分辨率 原画 / 1080p / 720p / 480p；压缩前可看画面与输出尺寸 |
-| | 视频格式转换 | MP4 / MKV / MOV / TS / WebM 互转；带画面预览与编码信息 |
-| | 视频合并 | 多段按顺序拼接；规格一致时无损 concat，不一致自动统一重编码 |
-| 音频 · 4 | 音频提取 | 从视频 / 音频取音轨：原样复制或转 WAV / MP3 / FLAC；视频源可预览画面，纯音频显示占位提示 |
-| | 视频转 MP3 | 128 / 192 / 320 kbps；视频源可预览画面 |
+| 视频 · 5 | 视频抽帧 | 逐帧预览、按秒 / 按帧 / 指定时间批量抽帧、队列与 ZIP 导出 |
+| | 视频裁剪 | 起止时间裁剪；无损复制或精确重编码；支持预览、双滑块与逐帧微调 |
+| | 视频压缩 | 画质档 高 / 中 / 小（CRF 20 / 24 / 28），分辨率 原画 / 1080p / 720p / 480p |
+| | 视频格式转换 | MP4 / MKV / MOV / TS / WebM 互转，带画面预览与编码信息 |
+| | 视频合并 | 多段按顺序拼接；规格一致无损 concat，不一致自动统一重编码 |
+| 音频 · 4 | 音频提取 | 从视频 / 音频取音轨：原样复制或转 WAV / MP3 / FLAC |
+| | 视频转 MP3 | 128 / 192 / 320 kbps |
 | | 音频合并 | 多段首尾相接；输出 MP3 / FLAC / WAV |
 | | 音频格式转换 | MP3 / FLAC / WAV / M4A / OGG 互转，可选码率 |
 | 图片 · 2 | 图片压缩 | 批量 JPG / PNG / WebP，质量 40–95，可转 JPG / WebP 或保持原格式 |
 | | HEIC 转换 | 苹果 HEIC / HEIF 照片批量转 JPG / PNG |
-| 文档 · 3 | 图片转 PDF | 多图合成 PDF，A4 居中留白或原始尺寸；列表带缩略图，可逐张左转 / 右转 |
+| 文档 · 3 | 图片转 PDF | 多图合成 PDF，A4 居中留白或原始尺寸；列表带缩略图与逐张旋转 |
 | | PDF 转图片 | 页范围导出，150 / 200 / 300 DPI，PNG / JPG |
-| | PDF 页面管理 | 合并 PDF（可混入图片，图片按 A4 转为页面并可逐张旋转）、拆出指定页、删除指定页 |
+| | PDF 页面管理 | 合并 PDF（可混入图片）、拆出指定页、删除指定页 |
 
 已明确不做：GIF 动图、视频去水印 / 加水印 / 播放器、音频编辑、证件照、图片编辑 / 水印 / 去水印、NCM、视频解析。
 
-## 视频预览
+## 技术栈
 
-视频裁剪、视频压缩、视频格式转换、音频提取、视频转 MP3 选中视频后，左侧会直接显示画面：
-
-- **大图静帧 + 12 格缩略图时间轴**：点选或拖动胶片条切换时间点，先显示拼图格再替换为高清帧
-- **信息条**：分辨率、帧率、时长、编码、码率、文件大小
-- **视频裁剪**：起止双滑块与输入框同步；无损复制模式显示关键帧刻度与提示；`←/→` 逐帧、`Shift+←/→` 1 秒、`I/O` 设起止、双击手柄清除
-- **视频压缩 / 格式转换**：右上角实时显示输出尺寸 / 目标格式
-- 只抽帧显示，不播放声音，不增加播放器或解码库依赖；纯音频文件显示占位卡片
-
-## 安装与使用
-
-1. 到 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases/latest) 下载最新版 `FrameToolbox-<版本>.exe`（如 `FrameToolbox-0.8.2.exe`）
-2. 双击就能用；支持把文件或文件夹直接拖进窗口
-3. 在首页选工具 → 拖入文件 → 改参数 → 点「开始处理」
-
-没买代码签名证书，Windows 可能提示「未知发布者」。从浏览器下载的 exe 如果被 SmartScreen 拦住，右键 → 属性 → 勾「解除锁定」→ 确定。
-
-真出问题看日志：`%LOCALAPPDATA%\TinyTools\FrameToolbox\run.log`。
-
-## 数据与日志
-
-- 日志：`%LOCALAPPDATA%\TinyTools\FrameToolbox\run.log`
-- 内置 FFmpeg 首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\ffmpeg-7.1.exe`
-- 内置 Poppler（PDF 转图片）首次使用时释放到 `%LOCALAPPDATA%\TinyTools\FrameToolbox\poppler-26.09\`
-
-## 命令行
-
-沿用 FrameGrab 的三个子命令：`FrameToolbox.exe --probe / --frame / --zip`（详见 [FrameGrab README](https://github.com/XMLRXXX/frame-grab#命令行)）。
+- **语言**：Go 1.23
+- **界面**：Win32 + GDI 自绘，无 WebView、无浏览器内核
+- **媒体组件**：内置 FFmpeg 7.1、Poppler 26.09、pdfcpu v0.9.1
 
 ## 开发与构建
 
-自己编译、测试、项目结构、组成与引用与完整方案整理在 [docs/DEV.md](docs/DEV.md)（方案原文见 [docs/PLAN.md](docs/PLAN.md)）。
+自己编译、测试、项目结构、组成与引用与完整方案整理在 [docs/DEV.md](docs/DEV.md)（方案原文见 [docs/PLAN.md](docs/PLAN.md)）。每个版本改了什么见 [CHANGELOG.md](CHANGELOG.md)，历史版本在 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases)。
 
-## 参与贡献
-
-欢迎提 Issue 或 PR，提交前请看 [CONTRIBUTING.md](CONTRIBUTING.md)；遇到安全问题请按 [SECURITY.md](SECURITY.md) 私下反馈。每个版本改了什么见 [CHANGELOG.md](CHANGELOG.md)，历史版本在 [Releases](https://github.com/XMLRXXX/frame-toolbox/releases)。
+欢迎提 Issue 或 PR，提交前请看 [CONTRIBUTING.md](CONTRIBUTING.md)；遇到安全问题请按 [SECURITY.md](SECURITY.md) 私下反馈。
 
 ## 免责声明
 
